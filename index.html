@@ -151,9 +151,10 @@ try {
   <!-- 我的 → 设置 / 关于 子视图 -->
   <div class="my-subview" id="mySubView">
     <div class="my-subview-head">
-      <button class="icon-btn" id="mySubBack" title="返回"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="subview-back" id="mySubBack" title="返回" aria-label="返回">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+      </button>
       <div class="my-subview-title" id="mySubTitle">设置</div>
-      <div style="width:40px;flex:none;"></div>
     </div>
     <div class="my-subview-body is-settings" id="mySubSettings">
         <div class="settings-layout">
