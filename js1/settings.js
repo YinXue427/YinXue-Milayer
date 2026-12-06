@@ -2,6 +2,16 @@
    设置 / 背景 / 主题
    ============================================================ */
 
+/* ---------- 音质选择 ---------- */
+var AUDIO_LEVELS = [
+  { key: 'standard', label: '标准', sub: '128kbps' },
+  { key: 'higher',   label: '较高', sub: '192kbps' },
+  { key: 'exhigh',   label: '极高', sub: '320kbps' },
+  { key: 'lossless', label: '无损', sub: 'FLAC' },
+  { key: 'hires',    label: 'Hi-Res', sub: '高解析' }
+];
+var audioLevel = 'exhigh';
+
 function loadSettings() {
   try {
     API_BASE = Store.get('api_base', DEFAULT_API_BASE);
@@ -42,16 +52,6 @@ loadSettings();
 
 /* 首屏背景：还没开始播放时，先用一张随机图垫底 */
 updateGlobalBg('');
-
-/* ---------- 音质选择 ---------- */
-var AUDIO_LEVELS = [
-  { key: 'standard', label: '标准', sub: '128kbps' },
-  { key: 'higher',   label: '较高', sub: '192kbps' },
-  { key: 'exhigh',   label: '极高', sub: '320kbps' },
-  { key: 'lossless', label: '无损', sub: 'FLAC' },
-  { key: 'hires',    label: 'Hi-Res', sub: '高解析' }
-];
-var audioLevel = 'exhigh';
 
 function updateAudioLevelUI() {
   document.querySelectorAll('#audioLevelGroup .audio-level-btn').forEach(btn => {
