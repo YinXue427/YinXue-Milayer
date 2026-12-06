@@ -160,6 +160,8 @@ try {
         <div class="settings-layout">
           <div class="settings-sidebar">
             <div class="sidebar-scroll">
+              <div class="settings-cols">
+              <div class="settings-col">
                 
               <div class="section-title">音质</div>
               <div class="setting-group">
@@ -170,7 +172,7 @@ try {
                   <button class="audio-level-btn" data-level="lossless"><span class="al-label">无损</span></button>
                   <button class="audio-level-btn" data-level="hires"><span class="al-label">Hi-Res</span></button>
                 </div>
-                <div class="setting-hint" id="audioLevelDesc">当前：极高 · 320kbps</div>
+                <div class="setting-hint" id="audioLevelDesc">当前：极高（无损/Hi-Res 需会员或该级别可用，否则自动回退）</div>
               </div>
 
               <div class="section-title">网络 / 接口</div>
@@ -219,6 +221,23 @@ try {
                 <div class="setting-row"><label>黑色遮罩不透明度</label><span class="val-display" id="valDark">25%</span></div>
                 <input type="range" class="setting-slider" id="sliderDark" min="0" max="100" value="25">
               </div>
+
+            <div class="section-title">其他</div>
+            <div class="setting-group">
+              <div class="setting-row">
+                <label>新手引导</label>
+                <button class="btn ghost tiny" id="btnReplayTour">重新观看</button>
+              </div>
+              <div class="setting-hint">第一次使用时的操作介绍，随时可以再看一遍。</div>
+              <div class="setting-divider"></div>
+              <div class="setting-row">
+                <label>重置播放器</label>
+                <button class="btn ghost tiny danger-btn" id="btnResetAll">重置</button>
+              </div>
+              <div class="setting-hint">清空全部设置、登录状态、歌单与收藏，恢复到第一次打开的样子。此操作不可撤销。</div>
+            </div>
+              </div>
+              <div class="settings-col">
 
               <div class="section-title">播放</div>
               <div class="setting-group">
@@ -312,21 +331,10 @@ try {
                 <button class="lo-reset" data-opt-reset="classic">恢复原版默认</button>
               </div>
 
-            <div class="section-title">其他</div>
-            <div class="setting-group">
-              <div class="setting-row">
-                <label>新手引导</label>
-                <button class="btn ghost tiny" id="btnReplayTour">重新观看</button>
+
               </div>
-              <div class="setting-hint">第一次使用时的操作介绍，随时可以再看一遍。</div>
-              <div class="setting-divider"></div>
-              <div class="setting-row">
-                <label>重置播放器</label>
-                <button class="btn ghost tiny danger-btn" id="btnResetAll">重置</button>
               </div>
-              <div class="setting-hint">清空全部设置、登录状态、歌单与收藏，恢复到第一次打开的样子。此操作不可撤销。</div>
             </div>
-          </div>
           </div>
 
           <div class="settings-preview">
