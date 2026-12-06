@@ -58,7 +58,7 @@ function updateAudioLevelUI() {
   });
   const cur = AUDIO_LEVELS.find(l => l.key === audioLevel);
   const el = $('audioLevelDesc');
-  if (el) el.textContent = cur ? `当前：${cur.label} · ${cur.sub}（无损/Hi-Res 需会员或该级别可用，否则自动回退）` : '';
+  if (el) el.textContent = cur ? `当前：${cur.label}（无损/Hi-Res 需会员或该级别可用，否则自动回退）` : '';
 }
 
 document.querySelectorAll('#audioLevelGroup .audio-level-btn').forEach(btn => {
