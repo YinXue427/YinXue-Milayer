@@ -92,6 +92,7 @@ async function loadArtistData(id) {
       currentArtistName = art.name;
       currentArtistCover = cov;
       currentArtistSubs = (art.alias || []).join(' / ');
+      if (typeof updateGlobalBg === 'function') updateGlobalBg(cov);
       if (currentArtistId === id && typeof syncArtistFavBtn === 'function') syncArtistFavBtn();
     } else if (sRes.artist) {
       // 兜底：artist/detail 不可用时用 artists 接口的信息
@@ -100,6 +101,7 @@ async function loadArtistData(id) {
       currentArtistCover = normalizePic(sRes.artist.img1v1Url, 800);
       $('aCover').src = currentArtistCover;
       $('aCover').style.display = '';
+      if (typeof updateGlobalBg === 'function') updateGlobalBg(currentArtistCover);
       if (currentArtistId === id && typeof syncArtistFavBtn === 'function') syncArtistFavBtn();
     }
 

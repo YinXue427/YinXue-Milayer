@@ -37,6 +37,9 @@ function setView(name) {
       }
     }
   }
+
+  // 播放页沉浸模式：进入时重置计时，离开时清理
+  if (typeof immersiveOnViewChange === 'function') immersiveOnViewChange(name);
 }
 
 var navTabs = document.querySelectorAll('.nav-tab');

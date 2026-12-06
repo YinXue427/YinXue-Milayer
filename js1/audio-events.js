@@ -50,3 +50,51 @@ audio.addEventListener('error', () => {
     setTimeout(() => { if (songs[cur] === s) step(1); }, 1000);
   }
 });
+
+/* ============================================================
+   播放页沉浸模式：鼠标/触摸静止 2.8s 自动收起顶部菜单，
+   移动鼠标、触摸、滚轮或按键立即恢复
+   ============================================================ */
+var _immTimer = null;
+var IMMERSIVE_DELAY = 2800;
+
+function immersiveClearTimer() {
+  if (_immTimer) { clearTimeout(_immTimer); _immTimer = null; }
+}
+function immersiveReveal() {
+  var pv = $('playerView');
+  if (!pv) return;
+  pv.classList.remove('immersive-idle');
+  immersiveClearTimer();
+  if (!pv.classList.contains('on')) return;
+  _immTimer = setTimeout(function () {
+    // 指针仍停在顶栏上时不隐藏，避免点不到按钮
+    var top = pv.querySelector('.p-top');
+    if (top && top.matches(':hover')) return;
+    pv.classList.add('immersive-idle');
+  }, IMMERSIVE_DELAY);
+}
+function immersiveOnViewChange(name) {
+  var pv = $('playerView');
+  if (!pv) return;
+  if (name === 'player') {
+    immersiveReveal();
+  } else {
+    immersiveClearTimer();
+    pv.classList.remove('immersive-idle');
+  }
+}
+['mousemove', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+  document.addEventListener(ev, immersiveReveal, { passive: true });
+});
+document.addEventListener('fullscreenchange', immersiveReveal);
+document.addEventListener('webkitfullscreenchange', immersiveReveal);
+(function () {
+  var top = document.querySelector('#playerView .p-top');
+  if (!top) return;
+  top.addEventListener('mouseenter', function () {
+    immersiveClearTimer();
+    $('playerView').classList.remove('immersive-idle');
+  });
+  top.addEventListener('mouseleave', immersiveReveal);
+})();

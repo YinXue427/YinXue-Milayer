@@ -102,7 +102,11 @@
 
   .nav-right { display: flex; gap: 12px; align-items: center; z-index: 2; pointer-events: auto; }
 
-  .detail-nav { position: sticky; top: 0; padding-top: 30px; height: 110px; z-index: 100; }
+  .detail-nav {
+    position: sticky; top: 0; flex: 0 0 auto; padding-top: 30px; height: 110px; z-index: 100;
+    background: linear-gradient(to bottom, rgba(6,6,9,.92) 0%, rgba(6,6,9,.70) 62%, rgba(6,6,9,.24) 88%, rgba(6,6,9,0) 100%);
+  }
+  .detail-nav .fav-btn:empty { display: none; }
   .detail-nav-title {
     font-size: 22px; font-weight: 800; color: #fff; margin-left: 8px;
     max-width: 500px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -266,7 +270,11 @@
 
     /* 二级页顶部导航：保持透明，仅靠背景渐变 + 模糊实现过渡
        注意：不要在导航元素上加 mask，否则会连同按钮图标一起被裁淡 */
-    #detailView > .detail-nav, #artistView > .detail-nav, #playerView > .p-top {
+    #detailView > .detail-nav, #artistView > .detail-nav {
+      position: sticky; top: 0;
+      background: transparent;
+    }
+    #playerView > .p-top {
       position: relative;
       background: transparent;
       border-bottom: none;
@@ -708,7 +716,7 @@
   .empty span{font-size:13px;display:block;margin-top:6px}
 
   #detailView, #artistView { 
-    background: rgba(10, 10, 12, 0.65); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%); 
+    background: transparent;
     overflow-y: auto; z-index: 10; opacity: 0;
     transition: opacity 0.32s ease;
   }
@@ -738,10 +746,10 @@
     width: 100%;
     max-width: 1440px;
     margin: 0 auto;
-    padding: 104px 5vw 130px;
+    padding: 24px 5vw 130px;
   }
   .artist-side-card {
-    position: sticky; top: 104px;
+    position: sticky; top: 124px;
     display: flex; flex-direction: column; align-items: center;
     padding: 34px 26px 26px;
     border-radius: 26px;
@@ -1490,3 +1498,158 @@ body .nav-right #navSidebarBtn:hover {
 .tour-dots i{width:4px;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
 .tour-dots i.on{width:14px;background:#fff}
 body.tour-open{overflow:hidden}
+
+/* ============================================================
+   歌词全屏 / 播放页：沉浸模式（鼠标静止隐藏顶栏）
+   ============================================================ */
+#playerView .p-top {
+  transition: opacity .38s ease, transform .42s cubic-bezier(.22,1,.36,1);
+  will-change: opacity, transform;
+}
+#playerView.immersive-idle .p-top {
+  opacity: 0;
+  transform: translateY(-12px);
+  pointer-events: none;
+}
+#playerView.immersive-idle { cursor: none; }
+#playerView.immersive-idle .p-top::after { opacity: 0; }
+
+/* ============================================================
+   竖屏 / 手机：全页面适配
+   ============================================================ */
+@media (max-width: 700px) {
+  /* —— 顶部导航 —— */
+  .navbar { height: 64px; padding: 0 12px; gap: 8px; }
+  .brand-avatar { width: 40px; height: 40px; }
+  .nav-center { padding: 4px; }
+  .nav-indicator { top: 4px; bottom: 4px; }
+  .nav-tab { padding: 8px 12px; font-size: 13px; }
+  .nav-right { gap: 6px; }
+  .nav-right .btn { height: 36px; padding: 0 13px; font-size: 13px; border-radius: 18px; }
+  #navLoginBtn { display: none; }
+  .nav-right .btn .ic { width: 16px; height: 16px; }
+
+  /* —— 主页 / 搜索 / 我的 —— */
+  .tab-content { padding: 84px 16px 96px; }
+  .hero-section { gap: 20px; }
+  .meta-line { font-size: 10px; letter-spacing: .14em; }
+  .main-line { font-size: 30px; line-height: 1.2; margin-bottom: 12px; }
+  .weather-line { font-size: 12.5px; gap: 8px; }
+  .section-block { margin-bottom: 40px; }
+  .section-head { margin-bottom: 16px; }
+  .section-head h2 { font-size: 20px; }
+  .section-head .head-sub { font-size: 11.5px; }
+  .grid-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card { border-radius: 16px; }
+  .card-cover, .card-gradient { border-radius: 16px; }
+  .card-info { left: 12px; right: 12px; bottom: 12px; }
+  .card-title { font-size: 13.5px; margin-bottom: 3px; }
+  .card-artist { font-size: 11.5px; }
+  .card-duration {
+    top: 10px; right: 10px; bottom: auto; font-size: 10.5px; padding: 2px 6px;
+    border-radius: 6px; background: rgba(0,0,0,.38); backdrop-filter: blur(6px);
+  }
+  .resume-card { width: 100%; }
+  .resume-cover { width: 54px; height: 54px; border-radius: 12px; }
+  .resume-name { font-size: 14px; }
+
+  .search-hero { margin: 6px auto 24px; gap: 14px; }
+  .search-bar { flex-direction: row; gap: 8px; }
+  .search-bar input { padding: 12px 16px; font-size: 14px; }
+  .search-bar button { width: auto; padding: 12px 20px; font-size: 14px; }
+  .search-tabs { padding: 3px; }
+  .search-tab { padding: 8px 0; font-size: 12.5px; }
+
+  .account-profile { padding: 18px; border-radius: 20px; }
+  .account-avatar { width: 64px; height: 64px; }
+  .account-nickname { font-size: 18px; }
+  .my-tools { grid-template-columns: 1fr; }
+  .my-tool-sub { font-size: 11.5px; }
+
+  /* —— 歌单 / 专辑详情：顶栏固定 —— */
+  #detailView > .detail-nav,
+  #artistView > .detail-nav {
+    position: sticky; top: 0; z-index: 120;
+    height: 64px; padding: 0 12px;
+  }
+  .detail-nav-title { font-size: 17px; max-width: 38vw; margin-left: 4px; }
+  .detail-nav .nav-right { gap: 6px; }
+  .detail-nav .btn.primary { height: 34px; padding: 0 12px; font-size: 12.5px; border-radius: 17px; }
+  .detail-nav .btn.primary .ic { width: 15px; height: 15px; margin-right: 2px !important; }
+  .detail-nav .fav-btn { display: none; }
+  .detail-content { padding: 16px 16px 96px; }
+  .detail-header { flex-direction: column; align-items: center; text-align: center; gap: 16px; margin-bottom: 28px; }
+  .detail-cover-wrap { width: 160px; height: 160px; border-radius: 18px; }
+  .detail-name { font-size: 26px; margin-bottom: 10px; }
+  .detail-desc { font-size: 13.5px; line-height: 1.55; margin-bottom: 8px; }
+  .detail-sub { font-size: 12.5px; }
+
+  /* —— 歌手页 —— */
+  .artist-page { grid-template-columns: 1fr; gap: 24px; padding: 16px 16px 100px; }
+  .artist-side-card { position: static; padding: 22px 18px 18px; border-radius: 20px; }
+  .artist-side-avatar { max-width: 150px; margin-bottom: 14px; }
+  .artist-side-name { font-size: 22px; }
+  .artist-side-stats { font-size: 12px; }
+  .artist-play-all { height: 40px; font-size: 13px; }
+  .artist-block-head h2 { font-size: 19px; }
+  .artist-song-grid { grid-template-columns: 1fr; }
+  .a-album-card { width: 128px; }
+  .a-mv-card { width: 210px; }
+  .artist-main { gap: 30px; }
+
+  /* —— 播放页（歌词全屏）：歌词在上、控制在下 —— */
+  #playerView .p-top { padding: 14px 14px 4px; }
+  .p-top .icon-btn { width: 36px; height: 36px; }
+  .p-body {
+    display: flex; flex-direction: column; justify-content: flex-start;
+    padding: 0 0 10px;
+  }
+  .p-left { padding: 0 18px; margin: 0; flex: none; order: 2; }
+  .p-right { padding: 0 12px; margin: 0; flex: 1 1 auto; min-height: 0; order: 1; }
+  .side-progress { max-width: 100%; margin-top: 4px; }
+  .side-controls { max-width: 100%; margin-top: 10px; gap: 16px; }
+  .side-controls .play-big { width: 52px; height: 52px; }
+  .side-controls .icon-btn { width: 34px; height: 34px; }
+  .lyric-line { font-size: min(var(--lc-size, 32px), 27px); padding: 8px 0 8px 14px; max-width: 100%; }
+  .lyric-empty { padding-left: 14px; }
+  .outro-credit { left: 14px; }
+  .breath-anim { left: 14px; }
+  .amll-host { inset: 0 0 0 12px; }
+
+  /* —— 设置 / 关于 —— */
+  .my-subview { padding: 0 12px 10px; }
+  .my-subview-head { height: 60px; gap: 10px; }
+  .my-subview-title { font-size: 19px; }
+  .subview-back { width: 36px; height: 36px; }
+  .settings-layout { flex-direction: column; height: auto; max-height: none; gap: 18px; }
+  .settings-sidebar { flex: none; width: 100%; max-height: none; }
+  .settings-cols { grid-template-columns: 1fr; gap: 0; }
+  .settings-col { gap: 18px; }
+  .settings-sidebar .sidebar-scroll { overflow: visible; padding: 14px 16px 4px; }
+  .settings-preview { flex: none; min-height: 230px; border-radius: 20px; }
+  .my-subview-body.is-settings { overflow-y: auto; justify-content: flex-start; }
+  .my-subview-body.is-settings .settings-layout { height: auto; max-height: none; }
+  .about-content { padding: 0 16px; }
+  .about-avatar { width: 92px; height: 92px; }
+  .about-name { font-size: 26px; }
+
+  /* —— 抽屉 / 全屏模态 / 视频 —— */
+  .queue-drawer { width: 100%; max-width: 100%; border-left: 0; }
+  .queue-head { padding: 18px; }
+  .queue-list { padding: 12px; }
+  .artist-modal-header { padding: 18px 16px 12px; }
+  .artist-modal-header h2 { font-size: 22px; }
+  .artist-modal-content { padding: 8px 16px 60px; }
+  .modal-mask { padding: 12px; }
+  .modal { max-height: 90vh; }
+  .modal-body { overflow-y: auto; }
+  .pick-row { padding: 12px; gap: 10px; }
+  .pick-title { font-size: 14px; }
+  .player-wrapper { width: 100%; border-radius: 12px; }
+}
+
+@media (max-width: 380px) {
+  .nav-tab { padding: 7px 10px; font-size: 12.5px; }
+  .main-line { font-size: 27px; }
+  .grid-list { gap: 10px; }
+}
