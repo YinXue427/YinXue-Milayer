@@ -857,16 +857,16 @@
 
   /* 设置 & 关于（作为"我的"子视图面板） */
   #mySubSettings { display: flex; justify-content: center; }
-  .settings-layout { display: flex; gap: 32px; max-width: 1280px; width: 100%; height: calc(100vh - 200px); min-height: 0; }
+  .settings-layout { display: flex; gap: 32px; max-width: 1320px; width: 100%; height: calc(100vh - 170px); min-height: 0; }
   .settings-sidebar, .settings-preview { background: rgba(20, 20, 25, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
-  .settings-sidebar { flex: 3 1 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .sidebar-scroll { padding: 14px 24px 2px; overflow-y: auto; flex: 1; scrollbar-width: none; -ms-overflow-style: none; }
+  .settings-sidebar { flex: 2 1 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .sidebar-scroll { padding: 14px 26px 0; overflow-y: auto; flex: 1; scrollbar-width: none; -ms-overflow-style: none; }
   .sidebar-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
-  .settings-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
-  .settings-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .settings-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; align-items: start; }
+  .settings-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .section-title { font-size: 16px; font-weight: 700; color: var(--text); margin-top: 8px; margin-bottom: 4px; }
   .section-title:first-child { margin-top: 0; }
-  .setting-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
+  .setting-group { display: flex; flex-direction: column; gap: 11px; margin-bottom: 4px; }
   .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .setting-hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
   .audio-level-group { display: flex; gap: 6px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 4px; }
@@ -944,7 +944,7 @@
   .pl-tr { font-size: 11px; line-height: 1.4; color: rgba(255,255,255,.3); margin-top: 3px; white-space: normal; }
   .preview-stage { gap: calc(var(--pl-gap, 1.2) * 8px + 4px); }
   /* 预览栏变窄时按比例缩放，字号设置依然连续可调 */
-  @container (max-width: 460px) {
+  @container (max-width: 420px) {
     .pl-line { font-size: max(12px, calc(var(--pl-size, 32px) * .62)); }
     .pl-tr { font-size: max(10px, calc(var(--pl-size, 32px) * .32)); }
     .preview-stage { gap: calc(var(--pl-gap, 1.2) * 6px + 3px); }
@@ -981,7 +981,7 @@
   .my-subview {
     position: fixed; inset: 0; z-index: 150;
     display: flex; flex-direction: column;
-    padding: 0 5vw 40px;
+    padding: 0 5vw 8px;
     /* 背景与主页完全一致：底色 + 模糊封面(--current-bg) + 黑色遮罩(--bg-dark) */
     background-color: var(--bg);
     overflow: hidden;
@@ -1410,7 +1410,7 @@
 .tour-foot .btn { padding: 9px 18px; font-size: 13px; }
 
 /* 设置页分组标题的呼吸感（新增的重置/引导区块需要，其他分组一并统一） */
-.settings-col > .section-title { margin-top: 14px !important; }
+.settings-col > .section-title { margin-top: 20px !important; }
 .settings-col > .section-title:first-child { margin-top: 0 !important; }
 
 /* 设置页底部的危险操作按钮：平时低调，hover 才显出红 */
