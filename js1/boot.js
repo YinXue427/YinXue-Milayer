@@ -34,6 +34,11 @@ if (hasRestored) {
 loadHomeContent();
 renderSearchGrid();
 
+/* 恢复上次播放进度：延后一点，等首页与播放列表都就绪 */
+if (hasRestored) {
+  setTimeout(function () { if (typeof resumeLastPlayback === 'function') resumeLastPlayback(); }, 600);
+}
+
 var searchBtnEl = $('searchBtn');
 if (searchBtnEl) searchBtnEl.addEventListener('click', doSearch);
 

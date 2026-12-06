@@ -105,12 +105,45 @@ function attachTrans(lines, tmap, rmap){
   });
 }
 
+/* ---------- 歌词本地缓存：最近 12 首，秒开且离线可见 ---------- */
+var LYRIC_CACHE_MAX = 12;
+
+function lyricCacheGet(nid) {
+  if (nid == null) return null;
+  var c = Store.get('lyric_' + nid, null);
+  return (c && (c.lrc || c.yrc)) ? c : null;
+}
+
+function lyricCacheSet(nid, payload) {
+  if (nid == null) return;
+  var idx = Store.get('lyric_cache_index', []) || [];
+  idx = idx.filter(function (x) { return String(x) !== String(nid); });
+  idx.unshift(String(nid));
+  while (idx.length > LYRIC_CACHE_MAX) {
+    var dead = idx.pop();
+    try { localStorage.removeItem('yin_lyric_' + dead); } catch (e) {}
+  }
+  Store.set('lyric_cache_index', idx);
+  Store.set('lyric_' + nid, payload);
+}
+
 async function loadNeteaseLyric(song) {
   if (!song || song.source !== 'netease' || song._lyricLoaded) return;
   song._lyricLoaded = true;
   try {
-    const res = await API.fetch(`${API_BASE}/lyric/new?id=${song.nid}`);
-    const data = await res.json();
+    let data = lyricCacheGet(song.nid);
+    if (!data) {
+      const res = await API.fetch(`${API_BASE}/lyric/new?id=${song.nid}`);
+      data = await res.json();
+      if (data && (data.lrc || data.yrc)) {
+        lyricCacheSet(song.nid, {
+          yrc: data.yrc || null,
+          lrc: data.lrc || null,
+          tlyric: data.tlyric || null,
+          romalrc: data.romalrc || null
+        });
+      }
+    }
     
     const tmap = parseLrcMap(data && data.tlyric && data.tlyric.lyric);
     const rmap = parseLrcMap(data && data.romalrc && data.romalrc.lyric);

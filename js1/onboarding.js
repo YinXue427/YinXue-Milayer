@@ -155,6 +155,11 @@
 
     document.getElementById('tourNext').textContent = idx === STEPS.length - 1 ? '开始使用' : '下一步';
 
+    /* 换步时让标题/描述重播一次淡入上浮动画（先摘掉再强制重排） */
+    card.classList.remove('switching');
+    void card.offsetWidth;
+    card.classList.add('switching');
+
     var dots = document.getElementById('tourDots');
     dots.innerHTML = '';
     for (var i = 0; i < STEPS.length; i++) {
