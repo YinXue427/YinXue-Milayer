@@ -92,6 +92,7 @@ var LyricOpts = (function () {
     state[eng][key] = val;
     save(eng);
     apply(eng);
+    emit();
     return val;
   }
 
@@ -100,6 +101,16 @@ var LyricOpts = (function () {
     save(eng);
     apply(eng);
     syncUI(eng);
+    emit();
+  }
+
+  /* 广播给设置页预览等订阅者 */
+  function emit() {
+    try {
+      document.dispatchEvent(new CustomEvent('lyric-opts-change', {
+        detail: { engine: (window.LyricEngine && LyricEngine.get) ? LyricEngine.get() : 'amll' }
+      }));
+    } catch (e) {}
   }
 
   /* ---------- UI ---------- */
@@ -166,8 +177,7 @@ var LyricOpts = (function () {
     if (window.LyricEngine && LyricEngine.set) LyricEngine.set(eng);
     else apply(eng);
     refreshPanels();
-    var tg = document.getElementById('toggleAmll');
-    if (tg) tg.checked = eng !== 'classic';
+    emit();
   }
 
   function refreshPanels() {

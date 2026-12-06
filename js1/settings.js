@@ -35,11 +35,6 @@ function loadSettings() {
     enableYrcChar = Store.get('enableYrcChar', true);
     $('toggleYrcChar').checked = enableYrcChar;
 
-    var savedEngine = (typeof LyricEngine !== 'undefined' && LyricEngine.get)
-      ? LyricEngine.get() : Store.get('lyricEngine', 'amll');
-    var amllToggle = $('toggleAmll');
-    if (amllToggle) amllToggle.checked = savedEngine !== 'classic';
-    
     /* 歌词字号/行距/放大 → 已移交 lyric-options.js（AMLL 与原版各一套参数） */
     audioLevel = Store.get('audio_level', 'exhigh') || 'exhigh';
     if (!AUDIO_LEVELS.some(l => l.key === audioLevel)) audioLevel = 'exhigh';
@@ -205,15 +200,6 @@ $('extractColor').addEventListener('click', () => {
 });
 
 $('toggle3D').addEventListener('change', (e) => { document.body.classList.toggle('no-3d', !e.target.checked); Store.set('toggle3D', e.target.checked); });
-var amllSw = $('toggleAmll');
-if (amllSw) amllSw.addEventListener('change', (e) => {
-  if (typeof LyricEngine !== 'undefined' && LyricEngine.set) {
-    LyricEngine.set(e.target.checked ? 'amll' : 'classic');
-  } else {
-    Store.set('lyricEngine', e.target.checked ? 'amll' : 'classic');
-  }
-  toast(e.target.checked ? '已开启 Apple Music 歌词动效' : '已切回原版歌词效果');
-});
 
 $('toggleYrcChar').addEventListener('change', (e) => { enableYrcChar = e.target.checked; Store.set('enableYrcChar', enableYrcChar); renderLyrics(); });
 

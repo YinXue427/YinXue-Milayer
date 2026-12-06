@@ -200,11 +200,11 @@ try {
               <div class="setting-group">
                 <div class="color-picker" id="colorPicker">
                   <div class="color-dot active" data-color="#ffffff" style="background:#ffffff"></div>
-                  <div class="color-dot" data-color="#ffb26b" style="background:#ffb26b"></div>
-                  <div class="color-dot" data-color="#ff6b6b" style="background:#ff6b6b"></div>
-                  <div class="color-dot" data-color="#6bffb2" style="background:#6bffb2"></div>
-                  <div class="color-dot" data-color="#6b9bff" style="background:#6b9bff"></div>
-                  <div class="color-dot" data-color="#d16bff" style="background:#d16bff"></div>
+                  <div class="color-dot" data-color="#e0c2a8" style="background:#e0c2a8"></div>
+                  <div class="color-dot" data-color="#d3a3a3" style="background:#d3a3a3"></div>
+                  <div class="color-dot" data-color="#a9c4b1" style="background:#a9c4b1"></div>
+                  <div class="color-dot" data-color="#9fb4cf" style="background:#9fb4cf"></div>
+                  <div class="color-dot" data-color="#bcaecf" style="background:#bcaecf"></div>
                   <div class="extract-btn" id="extractColor" title="提取封面主题色">
                     <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                   </div>
@@ -228,14 +228,6 @@ try {
               </div>
 
               <div class="section-title">歌词</div>
-              <div class="setting-group">
-                <div class="setting-row"><label>Apple Music 歌词动效</label>
-                  <label class="switch"><input type="checkbox" id="toggleAmll" checked><span class="slider-sw"></span></label>
-                </div>
-                <div class="setting-row" style="opacity:.55;font-size:12px;line-height:1.6;padding-top:0">
-                  <label style="font-weight:400">开启后用 AMLL 渲染（逐字擦除 + 弹性滚动）；关闭回到原版滚动效果</label>
-                </div>
-              </div>
               <div class="setting-group">
                 <div class="setting-row"><label>歌词 3D 倾斜效果</label>
                   <label class="switch"><input type="checkbox" id="toggle3D" checked><span class="slider-sw"></span></label>
@@ -338,12 +330,8 @@ try {
 
           <div class="settings-preview">
             <div class="preview-lyrics">
-              <div class="preview-lyric-3d">
-                <div class="preview-line">也许世界就这样</div>
-                <div class="preview-line active">我也还在路上</div>
-                <div class="preview-line">没有人能诉说</div>
-                <div class="preview-line">也许我只能沉默</div>
-              </div>
+              <div class="preview-hint">实时预览 · <span id="previewEngine">AMLL</span></div>
+              <div class="preview-stage" id="previewStage"></div>
             </div>
           </div>
         </div>
@@ -908,6 +896,7 @@ try {
   <script src="js1/amll.js"></script>
   <script src="js1/lyrics-engine.js"></script>
   <script src="js1/lyric-options.js"></script>
+  <script src="js1/lyrics-preview.js"></script>
 <script src="js1/play-controls.js"></script>
 <script src="js1/wave-progress.js"></script>
 <script src="js1/audio-events.js"></script>
