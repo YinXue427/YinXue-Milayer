@@ -7,8 +7,66 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0c'/%3E%3Cpath d='M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/amll.css">
+  <style>
+  /* 首次启动开场动画：内联，保证首帧就是黑场，不等外部 CSS */
+  #intro{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:#040407;opacity:1;pointer-events:auto;transition:opacity .52s cubic-bezier(.4,0,.2,1)}
+  #intro.out{opacity:0;pointer-events:none}
+  .intro-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .intro-glow{position:absolute;top:50%;left:50%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.24) 0%,rgba(255,255,255,.07) 34%,transparent 68%);filter:blur(9px);opacity:0}
+  .intro-ring{position:absolute;top:50%;left:50%;width:170px;height:170px;margin:-85px 0 0 -85px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.3);opacity:0}
+  .intro-mark{position:relative;width:86px;height:86px;color:#fff;opacity:0;transform:scale(.55);filter:blur(18px)}
+  .intro-mark svg{width:100%;height:100%;fill:currentColor}
+  .intro-name{margin-top:26px;padding-left:.18em;font-size:30px;font-weight:650;letter-spacing:.18em;color:#fff;opacity:0;transform:translateY(10px)}
+  .intro-sub{margin-top:14px;padding-left:.24em;font-size:13px;letter-spacing:.24em;color:rgba(255,255,255,.5);opacity:0;transform:translateY(8px)}
+  .intro-hint{position:absolute;bottom:44px;left:0;right:0;text-align:center;font-size:11.5px;letter-spacing:.1em;color:rgba(255,255,255,.28);opacity:0}
+  #intro.play .intro-glow{animation:introGlow 2.4s cubic-bezier(.22,1,.36,1) .1s forwards}
+  #intro.play .intro-ring{animation:introRing 2s cubic-bezier(.22,1,.36,1) .15s forwards}
+  #intro.play .intro-ring.r2{animation-delay:.5s}
+  #intro.play .intro-band{animation:introBand 1.35s cubic-bezier(.4,0,.2,1) .48s forwards}
+  #intro.play .intro-mark{animation:introMark 1.05s cubic-bezier(.22,1,.36,1) .15s forwards}
+  #intro.play .intro-name{animation:introName .95s cubic-bezier(.22,1,.36,1) .72s forwards}
+  #intro.play .intro-sub{animation:introSub .8s cubic-bezier(.22,1,.36,1) 1.18s forwards}
+  #intro.play .intro-hint{animation:introSub .8s ease 1.7s forwards}
+  @keyframes introMark{0%{opacity:0;transform:scale(.55);filter:blur(18px)}55%{opacity:1;transform:scale(1.045)}82%{transform:scale(.995)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+  @keyframes introBand{0%{transform:scaleX(0);opacity:0}16%{opacity:1}50%{transform:scaleX(1);opacity:.95}100%{transform:scaleX(1);opacity:0}}
+  #intro.out .intro-stage{animation:introExit .55s cubic-bezier(.4,0,.2,1) forwards}
+  @keyframes introExit{0%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(1.07);filter:blur(9px)}}
+  @keyframes introGlow{0%{opacity:0;transform:scale(.72)}38%{opacity:1}100%{opacity:.55;transform:scale(1)}}
+  @keyframes introRing{0%{opacity:0;transform:scale(.55)}22%{opacity:.85}100%{opacity:0;transform:scale(2.9)}}
+  @keyframes introName{0%{opacity:0;letter-spacing:.62em;transform:translateY(12px)}100%{opacity:1;letter-spacing:.18em;transform:none}}
+  @keyframes introSub{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){#intro .intro-glow,#intro .intro-ring,#intro .intro-mark,#intro .intro-name,#intro .intro-sub,#intro .intro-hint{animation-duration:.01s !important;animation-delay:0s !important}}
+  </style>
 </head>
 <body>
+<!-- 首次启动的开场动画 -->
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-stage">
+    <span class="intro-glow"></span>
+    <span class="intro-ring"></span>
+    <span class="intro-ring r2"></span>
+    <span class="intro-band"></span>
+    <div class="intro-mark"><svg viewBox="0 0 100 100"><path d="M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z"/></svg></div>
+    <div class="intro-name">YinXue Milayer</div>
+    <div class="intro-sub">音乐，从这里开始</div>
+  </div>
+  <div class="intro-hint">点击任意处跳过</div>
+</div>
+<script>
+/* 解析到这里就开始播：不必等外部 JS 与 CSS，首帧即黑场。
+   老用户直接藏掉开场层，不会白等黑屏。 */
+try {
+  var bootIntro = document.getElementById('intro');
+  if (JSON.parse(localStorage.getItem('yin_onboarded') || 'false')) {
+    bootIntro.style.display = 'none';
+  } else {
+    bootIntro.classList.add('play');
+    window.__introStart = performance.now();
+  }
+} catch (e) {}
+</script>
 <div class="app">
   <div class="bg-layer" id="bgLayer"></div>
   <canvas id="fluidBg"></canvas>
@@ -287,7 +345,10 @@
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
           <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
-          <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
+          <div class="about-actions">
+            <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
+            <a href="https://replow.org" target="_blank" rel="noopener" class="btn ghost about-link">赞助支持: replow.org</a>
+          </div>
         </div>
     </div>
   </div>

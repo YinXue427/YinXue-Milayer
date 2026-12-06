@@ -40,6 +40,9 @@ function loadSettings() {
 }
 loadSettings();
 
+/* 首屏背景：还没开始播放时，先用一张随机图垫底 */
+updateGlobalBg('');
+
 /* ---------- 音质选择 ---------- */
 var AUDIO_LEVELS = [
   { key: 'standard', label: '标准', sub: '128kbps' },
@@ -90,16 +93,22 @@ function updateBgModeUI(mode) {
   indicator.style.transform = `translateX(${idx * 100}%)`;
 }
 
+function getRandomBgUrl() {
+  if (!currentRandomBgUrl) currentRandomBgUrl = `https://api.yppp.net/pc.php?t=${Date.now()}`;
+  return currentRandomBgUrl;
+}
+
 function updateGlobalBg(coverUrl) {
   const fluidCanvas = $('fluidBg');
   
   if (bgMode === 'fluid') {
     // 流体模式下 --current-bg 仍需维护，供"设置/关于"子页复用同一张背景
-    if (coverUrl) document.documentElement.style.setProperty('--current-bg', `url("${coverUrl}")`);
+    const u = coverUrl || getRandomBgUrl();
+    document.documentElement.style.setProperty('--current-bg', `url("${u}")`);
     bgLayer.style.opacity = '0';
     fluidCanvas.style.opacity = '1';
     FluidBg.start();
-    if (coverUrl) FluidBg.setImage(coverUrl);
+    if (u) FluidBg.setImage(u);
     return;
   } else {
     bgLayer.style.opacity = '0.6';
@@ -107,12 +116,13 @@ function updateGlobalBg(coverUrl) {
     FluidBg.stop();
   }
 
-  let finalUrl = 'none';
-  if (bgMode === 'cover') finalUrl = coverUrl ? `url("${coverUrl}")` : 'none';
-  else if (bgMode === 'random') {
-    if (!currentRandomBgUrl) currentRandomBgUrl = `https://api.yppp.net/pc.php?t=${Date.now()}`;
-    finalUrl = `url("${currentRandomBgUrl}")`;
-  } else if (bgMode === 'custom' && customBgUrl) finalUrl = `url("${customBgUrl}")`;
+  let finalUrl = 'none', isRandom = false;
+  // 封面模式：还没有歌时先用随机图垫底，有封面后自动换成封面
+  if (bgMode === 'cover') { if (coverUrl) finalUrl = `url("${coverUrl}")`; else { finalUrl = `url("${getRandomBgUrl()}")`; isRandom = true; } }
+  else if (bgMode === 'random') { finalUrl = `url("${getRandomBgUrl()}")`; isRandom = true; }
+  else if (bgMode === 'custom' && customBgUrl) finalUrl = `url("${customBgUrl}")`;
+  // 随机图通常比专辑封面亮，压一档亮度，保证前景文字对比度
+  document.documentElement.style.setProperty('--bg-bright', isRandom ? '0.62' : '1');
   document.documentElement.style.setProperty('--current-bg', finalUrl);
 }
 
