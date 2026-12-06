@@ -34,9 +34,12 @@ if (hasRestored) {
 loadHomeContent();
 renderSearchGrid();
 
-/* 恢复上次播放进度：延后一点，等首页与播放列表都就绪 */
+/* 上次进度：先记下位置；是否开机就出声由「启动时自动播放」开关决定（默认关） */
 if (hasRestored) {
-  setTimeout(function () { if (typeof resumeLastPlayback === 'function') resumeLastPlayback(); }, 600);
+  if (typeof armLaunchResume === 'function') armLaunchResume();
+  if (autoplayOn) {
+    setTimeout(function () { if (typeof resumeLastPlayback === 'function') resumeLastPlayback(); }, 600);
+  }
 }
 
 var searchBtnEl = $('searchBtn');

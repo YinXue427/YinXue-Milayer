@@ -11,6 +11,7 @@ var AUDIO_LEVELS = [
   { key: 'hires',    label: 'Hi-Res', sub: '高解析' }
 ];
 var audioLevel = 'exhigh';
+var autoplayOn = false;   /* 启动时自动续播，默认关闭 */
 
 function loadSettings() {
   try {
@@ -46,6 +47,9 @@ function loadSettings() {
     bgMode = Store.get('bg_mode', 'cover');
     updateBgModeUI(bgMode); toggleCustomBgUI(bgMode);
     customBgUrl = Store.get('custom_bg', '');
+    autoplayOn = Store.get('autoplay', false) === true;
+    var apSw = $('toggleAutoplay'); if (apSw) apSw.checked = autoplayOn;
+    var av = $('aboutVersion'); if (av && typeof APP_VERSION === 'string') av.textContent = 'v' + APP_VERSION;
   } catch(e) { console.warn(e); }
 }
 loadSettings();
@@ -216,3 +220,12 @@ $('toggleYrcChar').addEventListener('change', (e) => { enableYrcChar = e.target.
 $('sliderBlur').addEventListener('input', e => { $('valBlur').textContent = e.target.value + 'px'; document.documentElement.style.setProperty('--bg-blur', e.target.value + 'px'); Store.set('blur', e.target.value); });
 $('sliderDark').addEventListener('input', e => { $('valDark').textContent = e.target.value + '%'; document.documentElement.style.setProperty('--bg-dark', (e.target.value / 100).toFixed(2)); Store.set('dark', e.target.value); });
 /* 歌词外观滑块已由 js1/lyric-options.js 统一接管（两套参数隔离） */
+
+
+/* ---------- 启动时自动播放 ---------- */
+var _apSw = $('toggleAutoplay');
+if (_apSw) _apSw.addEventListener('change', function (e) {
+  autoplayOn = e.target.checked;
+  Store.set('autoplay', autoplayOn);
+  toast(autoplayOn ? '已开启：打开播放器自动续播' : '已关闭：打开后点播放才出声');
+});

@@ -219,6 +219,14 @@ try {
                 <input type="range" class="setting-slider" id="sliderDark" min="0" max="100" value="25">
               </div>
 
+              <div class="section-title">播放</div>
+              <div class="setting-group">
+                <div class="setting-row"><label>启动时自动播放</label>
+                  <label class="switch"><input type="checkbox" id="toggleAutoplay"><span class="slider-sw"></span></label>
+                </div>
+                <div class="setting-hint">默认关闭。开启后打开播放器会自动接着上次的进度继续播放；关闭时仍会记住进度，点播放从上次位置继续。</div>
+              </div>
+
               <div class="section-title">歌词</div>
               <div class="setting-group">
                 <div class="setting-row"><label>Apple Music 歌词动效</label>
@@ -344,6 +352,7 @@ try {
         <div class="about-content">
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
+          <div class="about-version" id="aboutVersion">v2.0.0</div>
           <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
           <div class="about-actions">
             <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>

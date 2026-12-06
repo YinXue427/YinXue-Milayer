@@ -43,6 +43,14 @@ async function playSong(i, openUI) {
 
   if (cur !== i) return;
   audio.src = song.url;
+  /* 启动后的第一首歌：若命中上次进度，等元数据就绪先定位再播 */
+  if (_launchResume) {
+    var sameSong = (song.nid != null && _launchResume.nid != null)
+      ? String(song.nid) === String(_launchResume.nid)
+      : (!!song.name && song.name === _launchResume.name);
+    if (sameSong) seekWhenReady(_launchResume.pos);
+    _launchResume = null;
+  }
   audio.play().catch(()=>{});
   updateNowPlaying(); refreshAllGrids();
   Store.savePlaylist();
@@ -151,6 +159,19 @@ function savePlayProgress(force) {
   });
 }
 
+/* 启动时预先“装填”上次进度；用户点播放时才真正定位（自动播放由设置开关决定） */
+var _launchResume = null;
+
+function armLaunchResume() {
+  var last = Store.get('last_progress', null);
+  if (!last || !(last.pos > 0) || cur < 0 || !songs[cur]) { _launchResume = null; return; }
+  var s = songs[cur];
+  var same = (last.nid != null && s.nid != null)
+    ? String(s.nid) === String(last.nid)
+    : (!!s.name && s.name === last.name);
+  _launchResume = same ? { nid: last.nid, name: last.name, pos: last.pos } : null;
+}
+
 function seekWhenReady(pos) {
   function apply() { try { audio.currentTime = pos; } catch (e) {} }
   if (audio.readyState >= 1) { apply(); return; }
@@ -158,22 +179,19 @@ function seekWhenReady(pos) {
   audio.addEventListener('loadedmetadata', once);
 }
 
-/* 启动时调用：拿到播放链接后定位到上次进度并继续播 */
+/* 自动播放开启时，启动后取回链接并接着上次进度播 */
 async function resumeLastPlayback() {
-  var last = Store.get('last_progress', null);
-  if (!last || !(last.pos > 0)) return;
   if (!audio.paused || (audio.currentTime || 0) > 0) return;   /* 用户已经手动开播就别抢 */
+  armLaunchResume();
+  if (!_launchResume) return;
 
+  var last = Store.get('last_progress', null);
   var i = -1;
   if (last.nid != null) i = songs.findIndex(function (x) { return String(x.nid) === String(last.nid); });
   if (i < 0 && last.name) i = songs.findIndex(function (x) { return x.name === last.name; });
-  if (i < 0) return;
+  if (i < 0) { _launchResume = null; return; }
 
   await playSong(i, false);
-  var s = songs[i];
-  if (!s || !s.url) return;
-  seekWhenReady(last.pos);
-  audio.play().catch(function () { /* 被浏览器自动播放策略拦下时，停在原进度等用户点播放 */ });
 }
 
 audio.addEventListener('pause', function () { savePlayProgress(true); });
