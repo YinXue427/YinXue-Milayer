@@ -1656,7 +1656,7 @@ body.tour-open{overflow:hidden}
 
 /* ============================================================
    返回按钮：Material Design 3 图标按钮
-   - 透明底、圆形 state layer、按下涟漪、无描边/玻璃
+   - tonal 圆形底色、state layer、按下涟漪
    ============================================================ */
 .subview-back,
 #detailBackBtn,
@@ -1667,13 +1667,13 @@ body.tour-open{overflow:hidden}
   flex: none;
   display: grid; place-items: center;
   padding: 0;
-  border: 0;
+  border: 1px solid rgba(255,255,255,.12);
   border-radius: 50%;
-  background: transparent;
+  background: rgba(255,255,255,.14);
   box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  color: rgba(255,255,255,.82);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+  color: rgba(255,255,255,.94);
   overflow: hidden;
   cursor: pointer;
   transition: background-color .2s ease, color .2s ease, transform .18s ease;
@@ -1689,9 +1689,9 @@ body.tour-open{overflow:hidden}
 #detailBackBtn:hover,
 #artistBackBtn:hover,
 #backBtn:hover {
-  background: rgba(255,255,255,.10);
+  background: rgba(255,255,255,.20);
   color: #fff;
-  border-color: transparent;
+  border-color: rgba(255,255,255,.16);
   box-shadow: none;
   transform: none;
 }
@@ -1699,7 +1699,7 @@ body.tour-open{overflow:hidden}
 #detailBackBtn:active,
 #artistBackBtn:active,
 #backBtn:active {
-  background: rgba(255,255,255,.16);
+  background: rgba(255,255,255,.26);
   transform: scale(.92);
 }
 .subview-back:focus-visible,
