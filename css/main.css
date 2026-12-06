@@ -1003,9 +1003,8 @@
   .my-subview-body { opacity: 0; transform: translateX(40px); transition: opacity .34s ease, transform .56s cubic-bezier(.22,1,.36,1); }
   .my-subview.on .my-subview-head { opacity: 1; transform: none; transition-delay: .06s; }
   .my-subview.on .my-subview-body { opacity: 1; transform: none; transition-delay: .12s; }
-  .my-subview-head { flex: none; height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-  .my-subview-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1; order: 1; }
-  .subview-back { order: 2; }
+  .my-subview-head { flex: none; height: 80px; display: flex; align-items: center; justify-content: flex-start; gap: 14px; }
+  .my-subview-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1; }
   .subview-back {
     position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%;
     display: grid; place-items: center; padding: 0; cursor: pointer;
