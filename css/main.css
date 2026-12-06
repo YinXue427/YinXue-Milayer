@@ -1653,3 +1653,85 @@ body.tour-open{overflow:hidden}
   .main-line { font-size: 27px; }
   .grid-list { gap: 10px; }
 }
+
+/* ============================================================
+   返回按钮：Material Design 3 图标按钮
+   - 透明底、圆形 state layer、按下涟漪、无描边/玻璃
+   ============================================================ */
+.subview-back,
+#detailBackBtn,
+#artistBackBtn,
+#backBtn {
+  position: relative;
+  width: 40px; height: 40px;
+  flex: none;
+  display: grid; place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: rgba(255,255,255,.82);
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, transform .18s ease;
+}
+.subview-back svg,
+#detailBackBtn svg,
+#artistBackBtn svg,
+#backBtn svg {
+  width: 24px; height: 24px;
+  stroke-width: 2;
+}
+.subview-back:hover,
+#detailBackBtn:hover,
+#artistBackBtn:hover,
+#backBtn:hover {
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.subview-back:active,
+#detailBackBtn:active,
+#artistBackBtn:active,
+#backBtn:active {
+  background: rgba(255,255,255,.16);
+  transform: scale(.92);
+}
+.subview-back:focus-visible,
+#detailBackBtn:focus-visible,
+#artistBackBtn:focus-visible,
+#backBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* MD 涟漪：按下时从中心扩散 */
+.subview-back::after,
+#detailBackBtn::after,
+#artistBackBtn::after,
+#backBtn::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0%, transparent 62%);
+  opacity: 0;
+  transform: scale(.45);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .3s ease;
+}
+.subview-back:active::after,
+#detailBackBtn:active::after,
+#artistBackBtn:active::after,
+#backBtn:active::after {
+  opacity: .18;
+  transform: scale(1.75);
+  transition: opacity .04s ease, transform .12s ease;
+}
+@media (max-width: 700px) {
+  .subview-back, #detailBackBtn, #artistBackBtn, #backBtn { width: 36px; height: 36px; }
+  .subview-back svg, #detailBackBtn svg, #artistBackBtn svg, #backBtn svg { width: 22px; height: 22px; }
+}
