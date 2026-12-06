@@ -1,0 +1,100 @@
+/* ============================================================
+   视图切换 / 底部导航
+   ============================================================ */
+
+function setView(name) {
+  if (name === 'player' || name === 'detail' || name === 'artist') {
+    if (libView.classList.contains('on')) prevView = 'lib';
+    else if (detailView.classList.contains('on')) prevView = 'detail';
+    else if (artistView.classList.contains('on')) prevView = 'artist';
+  }
+
+  libView.classList.toggle('on', name === 'lib');
+  detailView.classList.toggle('on', name === 'detail');
+  artistView.classList.toggle('on', name === 'artist');
+  playerView.classList.toggle('on', name === 'player');
+
+  // 进入播放器（歌词全屏）时隐藏侧边栏，退出后恢复
+  document.body.classList.toggle('player-open', name === 'player');
+  
+  if (name === 'player') {
+    /* 从设置/关于里的迷你播放器进入播放页时，先收起子页面，
+       否则退出播放页会停在设置上 */
+    if (typeof closeMySubView === 'function') closeMySubView();
+    mini.classList.remove('show');
+    requestAnimationFrame(()=>{ if(lyricIdx>=0) scrollToLine(lyricIdx, currentGlobalOffset); else centerFirst(currentGlobalOffset); });
+  } else {
+    if (cur >= 0) mini.classList.add('show');
+    if (bgMode === 'cover' || bgMode === 'fluid') {
+      if (name === 'lib') {
+        const s = (cur >= 0 && songs[cur]) ? songs[cur] : null;
+        updateGlobalBg(s ? s.cover : null);
+      } else if (name === 'detail') {
+        updateGlobalBg(currentDetailCover);
+      } else if (name === 'artist') {
+        const cov = $('aCover') ? $('aCover').src : '';
+        updateGlobalBg(cov || ((cur >= 0 && songs[cur]) ? songs[cur].cover : null));
+      }
+    }
+  }
+}
+
+var navTabs = document.querySelectorAll('.nav-tab');
+var tabSlider = $('tabSlider');
+var navIndicator = $('navIndicator');
+
+function switchTab(index) {
+  currentTabIndex = index;
+  navTabs.forEach((t, i) => t.classList.toggle('active', i === index));
+
+  document.querySelectorAll('.tab-content').forEach((el, i) => {
+    el.classList.toggle('tab-active', i === index);
+  });
+
+  // 宽屏（侧边 / 顶部两种模式）：淡入淡出叠放，不依赖宽度位移计算
+  // 窄屏：保留横向滑动
+  const wide = window.matchMedia('(min-width: 1000px)').matches;
+  tabSlider.style.transform = wide
+    ? 'none'
+    : `translateX(-${index * 100 / 3}%)`;
+  const activeTab = navTabs[index];
+  if (activeTab) {
+    navIndicator.style.width = activeTab.offsetWidth + 'px';
+    navIndicator.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+  }
+  // 侧边栏 tab 高亮同步
+  if (typeof syncSidebarTabs === 'function') syncSidebarTabs(index);
+  // "我的"页：进入界面时才加载账号内容（延迟加载）
+  if (index === 2 && typeof loadAccountContent === 'function') loadAccountContent();
+}
+
+/* ---------- 我的 → 设置 / 关于 子视图 ---------- */
+function openMySubView(type) {
+  const sub = $('mySubView');
+  if (!sub) return;
+  const settings = $('mySubSettings');
+  const about = $('mySubAbout');
+  if (settings) settings.style.display = type === 'settings' ? '' : 'none';
+  if (about) about.style.display = type === 'about' ? '' : 'none';
+  const title = $('mySubTitle');
+  if (title) title.textContent = type === 'about' ? '关于' : '设置';
+  sub.querySelectorAll('.my-subview-body').forEach(b => { b.scrollTop = 0; });
+  // 有迷你播放器时底部留出它的高度，避免内容被压住
+  sub.classList.toggle('has-mini', !!($('mini') && $('mini').classList.contains('show')));
+  // 兜底：老浏览器不支持 overflow:clip 时，聚焦会把 .app 滚动 100px，导致迷你播放器错位
+  const appBox = document.querySelector('.app');
+  if (appBox && appBox.scrollTop) appBox.scrollTop = 0;
+  sub.classList.add('on');
+}
+
+function closeMySubView() {
+  const sub = $('mySubView');
+  if (sub) sub.classList.remove('on');
+}
+
+navTabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(i)));
+if ($('mySubBack')) $('mySubBack').addEventListener('click', closeMySubView);
+if ($('mySettingEntry')) $('mySettingEntry').addEventListener('click', () => openMySubView('settings'));
+if ($('myAboutEntry')) $('myAboutEntry').addEventListener('click', () => openMySubView('about'));
+$('openSettingsPlayer').addEventListener('click', () => { setView('lib'); switchTab(2); openMySubView('settings'); });
+window.addEventListener('resize', () => switchTab(currentTabIndex));
