@@ -146,6 +146,10 @@ function updateLyric(){
 
   if(displayIdx !== lyricIdx) {
     lyricIdx = displayIdx;
+    /* 同步系统媒体信息标题（可在设置里关闭） */
+    if (typeof MediaSession !== 'undefined' && MediaSession.setLyric) {
+      MediaSession.setLyric(displayIdx >= 0 && lines[displayIdx] ? lines[displayIdx].text : '');
+    }
     if(lyricIdx === -3){ applyLineEffects(-3, lines.length - 1); scrollToLine(lines.length - 1, 0); }
     else if (lyricIdx === -2){ applyLineEffects(-2, nextFocusIdx); scrollToLine(nextFocusIdx, 80); }
     else { applyLineEffects(lyricIdx); if(lyricIdx >= 0) scrollToLine(lyricIdx, 0); }

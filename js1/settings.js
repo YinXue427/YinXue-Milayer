@@ -12,6 +12,7 @@ var AUDIO_LEVELS = [
 ];
 var audioLevel = 'exhigh';
 var autoplayOn = false;   /* 启动时自动续播，默认关闭 */
+var mediaLyricTitleOn = true;   /* 系统媒体信息标题显示当前歌词，默认开启 */
 
 function loadSettings() {
   try {
@@ -44,6 +45,8 @@ function loadSettings() {
     customBgUrl = Store.get('custom_bg', '');
     autoplayOn = Store.get('autoplay', false) === true;
     var apSw = $('toggleAutoplay'); if (apSw) apSw.checked = autoplayOn;
+    mediaLyricTitleOn = Store.get('media_lyric_title', true) !== false;
+    var mlSw = $('toggleMediaLyric'); if (mlSw) mlSw.checked = mediaLyricTitleOn;
     var av = $('aboutVersion'); if (av && typeof APP_VERSION === 'string') av.textContent = 'v' + APP_VERSION;
   } catch(e) { console.warn(e); }
 }
@@ -214,4 +217,20 @@ if (_apSw) _apSw.addEventListener('change', function (e) {
   autoplayOn = e.target.checked;
   Store.set('autoplay', autoplayOn);
   toast(autoplayOn ? '已开启：打开播放器自动续播' : '已关闭：打开后点播放才出声');
+});
+
+/* ---------- 系统媒体信息显示歌词 ---------- */
+var _mlSw = $('toggleMediaLyric');
+if (_mlSw) _mlSw.addEventListener('change', function (e) {
+  mediaLyricTitleOn = e.target.checked;
+  Store.set('media_lyric_title', mediaLyricTitleOn);
+  if (typeof MediaSession !== 'undefined' && typeof songs !== 'undefined' && cur >= 0 && songs[cur]) {
+    if (mediaLyricTitleOn) {
+      var s = songs[cur];
+      var t = (typeof lyricIdx !== 'undefined' && lyricIdx >= 0 && s.lyrics && s.lyrics[lyricIdx]) ? s.lyrics[lyricIdx].text : '';
+      MediaSession.setLyric(t);
+    }
+    MediaSession.refresh();
+  }
+  toast(mediaLyricTitleOn ? '已开启：系统媒体信息显示当前歌词' : '已关闭：系统媒体信息显示歌曲名');
 });
