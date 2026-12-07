@@ -1707,6 +1707,15 @@ body.tour-open{overflow:hidden}
   .about-avatar { width: 92px; height: 92px; }
   .about-name { font-size: 26px; }
 
+  /* —— 小屏：关于页不再垂直居中漂在中间，改成贴着标题往下排 —— */
+  #mySubAbout { align-items: flex-start !important; justify-content: flex-start !important; padding: 20px 16px 28px; }
+  .about-avatar { width: 84px; height: 84px; margin-bottom: 16px; }
+  .about-name { font-size: 23px; margin-bottom: 10px; }
+  .about-version { font-size: 11px; padding: 3px 10px; margin-bottom: 12px; }
+  .about-desc { font-size: 13.5px; line-height: 1.6; max-width: 15em; margin: 0 auto 20px; text-wrap: pretty; }
+  .about-actions { flex-direction: column; gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; }
+  .about-link { width: 100%; box-sizing: border-box; padding: 11px 16px; font-size: 13px; text-align: center; }
+
   /* —— 抽屉 / 全屏模态 / 视频 —— */
   .queue-drawer { width: 100%; max-width: 100%; border-left: 0; }
   .queue-head { padding: 18px; }
@@ -1808,4 +1817,23 @@ body.tour-open{overflow:hidden}
 @media (max-width: 700px) {
   .subview-back, #detailBackBtn, #artistBackBtn, #backBtn { width: 36px; height: 36px; }
   .subview-back svg, #detailBackBtn svg, #artistBackBtn svg, #backBtn svg { width: 22px; height: 22px; }
+}
+
+/* ============================================================
+   小屏（≤700px）：设置里的歌词预览
+   窄容器里非当前行会整块高斯模糊 + 行距挤压，六行糊成一团、
+   底下那行还会贴到卡片边缘。窄屏直接关掉模糊、收紧内边距。
+   ============================================================ */
+@container (max-width: 420px) {
+  .preview-lyrics { padding: 34px 14px 18px; }
+  .pl-row { filter: none !important; }
+  .preview-hint { top: 12px; left: 16px; font-size: 9px; }
+}
+@media (max-width: 700px) {
+  .settings-preview { min-height: 260px; }
+  .preview-lyrics { padding: 32px 14px 16px; }
+  .pl-row { filter: none !important; }
+  .pl-line { font-size: max(13px, calc(var(--pl-size, 32px) * .5)) !important; }
+  .pl-tr { font-size: max(10px, calc(var(--pl-size, 32px) * .28)) !important; margin-top: 2px; }
+  .preview-stage { gap: calc(var(--pl-gap, 1.2) * 4px + 4px) !important; }
 }

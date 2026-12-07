@@ -447,6 +447,14 @@
       for (wi = 0; wi < sw.length; wi++) {
         var w = sw[wi], el = w.mainElement;
         if (!el) continue;
+        /* 和声字的原生逐字动画已被 CSS 时间轴接管，留着只会白跑合成层 → 直接取消 */
+        try {
+          var ans = el.getAnimations ? el.getAnimations() : [];
+          for (var ai = 0; ai < ans.length; ai++) {
+            var kfs = ans[ai].effect && ans[ai].effect.getKeyframes ? ans[ai].effect.getKeyframes() : null;
+            if (kfs && kfs[0] && ('maskPosition' in kfs[0])) ans[ai].cancel();
+          }
+        } catch (e) {}
         var st = w.startTime, en = Math.max(w.endTime, st + 1);
         var width = w.width > 0 ? w.width : 24;
         var pad = w.padding || 0;
@@ -479,9 +487,16 @@
       try {
         player.setCurrentTime(ct * 1000, isSeek);
         player.update(dt);
-        /* 和声逐字的 CSS 时间轴：clamp() 表达式里的 (var(--amll-player-time) - 字起点) */
-        var rootEl = player.getElement && player.getElement();
-        if (rootEl) rootEl.style.setProperty('--amll-player-time', String(Math.round(ct * 1000)));
+        /* 和声逐字的 CSS 时间轴：clamp() 表达式里的 (var(--amll-player-time) - 字起点)
+           只写在当前和声行上——写在播放器根节点会让整棵歌词树每帧重算样式，直接卡顿 */
+        var ms = String(Math.round(ct * 1000));
+        var gs = player.currentLyricGroups || [];
+        for (var gi2 = 0; gi2 < gs.length; gi2++) {
+          var bl = gs[gi2] && gs[gi2].bgLine;
+          if (bl && bl.element && bl.element.style.getPropertyValue('--amll-player-time') !== ms) {
+            bl.element.style.setProperty('--amll-player-time', ms);
+          }
+        }
       } catch (e) {}
       if (++collectTick % 24 === 0) collect();
       if (collectTick % 30 === 0) fixBgMasks();
