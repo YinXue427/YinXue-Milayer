@@ -65,7 +65,7 @@
   }
   .navbar::before {
     content: ''; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 100%);
+    background: linear-gradient(to bottom, rgba(0,0,0,0.24) 0%, rgba(0,0,0,0) 100%);
     pointer-events: none;
   }
   .navbar::after {
@@ -160,13 +160,18 @@
   }
   /* 顶部与 top 栏同一套：页面内容垫底 + 下拉式模糊 */
   .sidebar::after {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 96px;
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 120px;
     z-index: 0; pointer-events: none;
-    background: linear-gradient(to bottom, rgba(0,0,0,.45) 0%, rgba(0,0,0,.16) 55%, rgba(0,0,0,0) 100%);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8);
-    backdrop-filter: blur(24px) saturate(1.8);
-    -webkit-mask-image: linear-gradient(to bottom, #000 28%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 28%, transparent 100%);
+    background: linear-gradient(to bottom,
+      rgba(6,6,9,.34) 0%,
+      rgba(6,6,9,.26) 30%,
+      rgba(6,6,9,.14) 60%,
+      rgba(6,6,9,.04) 86%,
+      rgba(6,6,9,0) 100%);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, rgba(0,0,0,.6) 68%, rgba(0,0,0,.2) 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 38%, rgba(0,0,0,.6) 68%, rgba(0,0,0,.2) 88%, transparent 100%);
   }
 
   /* ---------- 侧边模式（宽屏） ---------- */
@@ -219,11 +224,10 @@
       pointer-events: none;
       z-index: -1;
       background: linear-gradient(to bottom,
-        rgba(6,6,9,0.55) 0%,
-        rgba(6,6,9,0.45) 30%,
-        rgba(6,6,9,0.30) 55%,
-        rgba(6,6,9,0.16) 76%,
-        rgba(6,6,9,0.05) 92%,
+        rgba(6,6,9,0.34) 0%,
+        rgba(6,6,9,0.26) 30%,
+        rgba(6,6,9,0.14) 60%,
+        rgba(6,6,9,0.04) 86%,
         rgba(6,6,9,0) 100%);
       -webkit-backdrop-filter: blur(20px) saturate(1.4);
       backdrop-filter: blur(20px) saturate(1.4);
@@ -316,9 +320,8 @@
       pointer-events: none;
       z-index: -1;
       background: linear-gradient(to bottom,
-        rgba(6,6,9,0.55) 0%,
-        rgba(6,6,9,0.34) 45%,
-        rgba(6,6,9,0.12) 75%,
+        rgba(6,6,9,0.06) 0%,
+        rgba(6,6,9,0.03) 45%,
         rgba(6,6,9,0) 100%);
       -webkit-backdrop-filter: blur(22px) saturate(1.4);
       backdrop-filter: blur(22px) saturate(1.4);
