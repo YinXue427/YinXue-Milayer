@@ -132,10 +132,12 @@ html[data-lyric-engine="amll"] .breath-anim { display: none !important; }
    与下一行叠在一起。缩到 .35em，既保留遮罩渐变所需的边缘余量，又不再溢出。 */
 .amll-in-yxm [class*="lyricMainLine"] { margin: -.2em !important; padding: .2em !important; }
 
-/* 和声行去掉左右内边距，右边缘才和主行、翻译对齐 */
+/* 和声行：原生 padding 是 1.2em/1em，字号只有 .7em 时仍撑出 40px 高，
+   还把文字往右推了 5~6px。和主行用同一套 .2em 内边距+负外边距，
+   左右两端才真正和主行对齐，行高也不会凭空变高。 */
 .amll-in-yxm [class*="lyricBgLine"] [class*="lyricMainLine"] {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+  margin: -.2em !important;
+  padding: .2em !important;
 }
 
 /* ===== 关键：Dim 层与 Bright 层必须同一起点 =====
@@ -210,3 +212,17 @@ body.la-hide-passed.la-scrubbing .amll-in-yxm [class*="lyricLineWrapper"][data-p
 .amll-in-yxm .FmKaba_lyricMainLine { transition: opacity .12s ease !important; }
 .amll-in-yxm .FmKaba_lyricMainLineBright,
 .amll-in-yxm .FmKaba_lyricMainLineDim { transition: opacity .16s ease-out !important; }
+
+
+/* ============================================================
+   和声行（ttm:role="x-bg"）v19
+   - 原生 .4 透明度 + 小字号，在深色底上几乎看不见；
+   - 行高按 1.5 参与排版，一行和声会把节距从 48px 顶到 83px，
+     所以"有小歌词的行"跟下一行之间总是空一大截。
+   ============================================================ */
+.amll-in-yxm [class*="lyricBgLine"] {
+  opacity: .72 !important;
+  line-height: 1.12 !important;
+  margin-top: -.34em !important;
+  margin-bottom: -.1em !important;
+}
