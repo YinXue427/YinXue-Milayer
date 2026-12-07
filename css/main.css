@@ -45,6 +45,25 @@
     position: absolute; inset: 0; z-index: 1; background: rgba(5,5,5, var(--bg-dark));
     transition: background 0.3s; pointer-events: none;
   }
+
+  /* 顶部统一渐变：整宽一层，左侧深、向右自然淡出，避免侧边栏与内容交界处断层 */
+  .top-wash {
+    position: absolute; top: 0; left: 0; right: 0; height: 150px;
+    z-index: 2; pointer-events: none;
+    background: linear-gradient(90deg,
+      rgba(6,6,9,.46) 0%,
+      rgba(6,6,9,.35) 10%,
+      rgba(6,6,9,.24) 18%,
+      rgba(6,6,9,.12) 27%,
+      rgba(6,6,9,.03) 37%,
+      rgba(6,6,9,0) 46%);
+    -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    backdrop-filter: blur(20px) saturate(1.35);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.16) 90%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.16) 90%, transparent 100%);
+  }
+  /* 顶栏与侧边栏自带的渐变关掉，统一由 .top-wash 负责 */
+  .navbar::before, .sidebar::after { display: none !important; }
   audio { display: none !important; width: 0 !important; height: 0 !important; }
 
   .view{
@@ -418,6 +437,7 @@
   /* 二级页面层级 */
   @media (min-width: 1000px) {
     body.sb-side #detailView, body.sb-side #artistView, body.sb-side #mySubView { z-index: 20; }
+    body.sb-side #mySubView { left: 288px; }
   }
 
   /* ---------- 顶部模式（宽屏）：不显示侧边栏 ---------- */
