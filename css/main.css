@@ -48,7 +48,12 @@
 
   /* 毛玻璃顶条：放在不滚动的视口层内（与滚动卡片同属被提升的视图层），
      backdrop-filter 才能采到滚动卡片；absolute 钉顶，不随内容滚动。 */
-  .frost { position: absolute; top: 0; left: 0; right: 0; height: 104px; z-index: 3; pointer-events: none; }
+  .frost { position: absolute; top: 0; left: 0; right: 0; height: 88px; z-index: 3; pointer-events: none; }
+  /* 羽化层：88px 以下用 8 条同强度模糊、透明度递减的横带叠出渐变模糊。
+     （Chromium 里 mask + backdrop-filter 会失效，只能用这种分层近似） */
+  .frost-step { position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none;
+    -webkit-backdrop-filter: blur(30px) saturate(1.12);
+    backdrop-filter: blur(30px) saturate(1.12); }
   .frost-blur, .frost-tint { position: absolute; inset: 0; }
   /* 注意：这张 Chromium 里 backdrop-filter 与 mask 同元素会让模糊失效，
      所以这里不做遮罩淡出，改用"极轻的 tint + 底部 1px 高光"收边。 */
@@ -60,7 +65,7 @@
     background: linear-gradient(to bottom,
       rgba(8,8,12,.09) 0%,
       rgba(8,8,12,.05) 55%,
-      rgba(8,8,12,.02) 85%,
+      rgba(8,8,12,.01) 88%,
       rgba(8,8,12,0) 100%);
   }
   /* 旧的顶栏/侧边栏伪元素渐变全部关掉，统一由 frost 层负责 */
@@ -272,8 +277,8 @@
     body.sb-side #detailView > .frost,
     body.sb-side #artistView > .frost { left: 288px; }
 
-    body.sb-side .detail-content { padding: 120px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
-    body.sb-side .artist-page { padding: 120px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
+    body.sb-side .detail-content { padding: 160px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
+    body.sb-side .artist-page { padding: 160px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
     body.sb-side #detailView > .detail-nav,
     body.sb-side #artistView > .detail-nav { padding: 0 40px 0 328px; }
     /* 播放器页（点迷你条进入）：全屏铺满，盖住侧边栏 */
@@ -454,7 +459,7 @@
       flex: none;
       opacity: 0; visibility: hidden;
       transition: opacity .28s ease;
-      padding: 120px 5vw 110px;
+      padding: 150px 5vw 110px;
     }
     body.sb-top #tabSlider > .tab-content.tab-active {
       opacity: 1; visibility: visible;
@@ -761,7 +766,7 @@
 
   #detailView > .frost, #artistView > .frost { z-index: 110; }
 
-  .detail-content { width: 100%; max-width: 1800px; margin: 0 auto; padding: 120px 5vw 110px; }
+  .detail-content { width: 100%; max-width: 1800px; margin: 0 auto; padding: 160px 5vw 110px; }
   .detail-header {
     display: flex; gap: 50px; margin-bottom: 50px; align-items: flex-end;
     opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
@@ -783,7 +788,7 @@
     width: 100%;
     max-width: 1440px;
     margin: 0 auto;
-    padding: 120px 5vw 130px;
+    padding: 160px 5vw 130px;
   }
   .artist-side-card {
     position: sticky; top: 94px;
@@ -1335,6 +1340,8 @@
 
   @media (max-width: 900px) {
     .navbar { padding: 0 16px; height: 72px; gap: 10px; }
+    /* 竖屏不做羽化：内容更贴近顶栏，横带会糊到标题 */
+    .frost-step { display: none !important; }
     .frost { height: 72px; }
     .nav-center { position: static; transform: none; margin: 0 auto; flex: none; }
     .nav-tab { padding: 9px 16px; font-size: 13.5px; }

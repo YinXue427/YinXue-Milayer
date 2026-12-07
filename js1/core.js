@@ -4,7 +4,7 @@
 
 var $ = id => document.getElementById(id);
 var audio = $('audio');
-var APP_VERSION = '2.41-1207';
+var APP_VERSION = '2.42-1207';
 var DEFAULT_API_BASE = 'https://api.replow.org';
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';
@@ -105,5 +105,22 @@ function toast(msg){
     var msg = (r && (r.message || r.msg)) || String(r || '');
     if (/Failed to fetch|NetworkError|Load failed|AbortError|Network request failed/i.test(msg)) return; // 网络类不提示
     show('Promise: ' + (msg || '未知异常'), '', 0);
+  });
+})();
+
+/* 顶栏渐变模糊：88px 以下用 12 条同强度、透明度递减的横带叠出羽化
+   （这个 Chromium 里 mask 会直接让 backdrop-filter 失效，只能用分层近似） */
+(function buildFrostFeather(){
+  var N = 12, H = 5, TOP = 88;
+  document.querySelectorAll('.frost').forEach(function(f){
+    if (f.querySelector('.frost-step')) return;
+    for (var i = 0; i < N; i++) {
+      var d = document.createElement('div');
+      d.className = 'frost-step';
+      d.style.top = (TOP + i * H) + 'px';
+      d.style.height = H + 'px';
+      d.style.opacity = (0.92 * Math.pow(1 - i / N, 1.35)).toFixed(3);
+      f.appendChild(d);
+    }
   });
 })();
