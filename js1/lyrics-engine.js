@@ -176,7 +176,9 @@
       }
       if (!hasText && !(l.translatedLyric || '').replace(/\s/g, '')) continue;
 
-      var ws = l.words, g = prev + 1;
+      /* 和声行（x-bg）本来就是和主行重叠着唱的，不能按"下一行必须晚于上一行"
+         往后推——之前正是这里把 33.1s 的和声推成了 37.6s，主行唱完才亮。 */
+      var ws = l.words, g = l.isBG ? -1 : prev + 1;
       for (var m = 0; m < ws.length; m++) {
         if (ws[m].startTime < g) ws[m].startTime = g;
         if (!(ws[m].endTime > ws[m].startTime)) ws[m].endTime = ws[m].startTime + 40;
@@ -186,7 +188,7 @@
       if (!(st >= 0)) st = ws[0].startTime;
       if (!(en > st)) en = ws[ws.length - 1].endTime;
       l.startTime = st; l.endTime = en;
-      prev = en;
+      if (!l.isBG) prev = en;
       out.push(l);
     }
     return out;
@@ -313,6 +315,7 @@
     /* 行刚插入时字宽可能还没量出来（逐字擦除会算成 NaN），布局稳定后重建一次 */
     requestAnimationFrame(function () {
       try { player.rebuildLyricLines(); player.update(0); } catch (e) {}
+      try { fixBgMasks(); } catch (e) {}
       collect();
     });
   }
@@ -428,6 +431,40 @@
     }
   }
 
+  /* ---------- 和声（x-bg）逐字修正 ----------
+     AMLL 这版把和声行的逐字关键帧按「主行整段时长」归一化（实测一句 6.7s），
+     33.13s 就该亮完的"那又怎样"被摊到接近 34.5s 才走完，
+     看起来就是和声比主行慢半拍、要等主行快唱完才擦。
+     这里把每个和声字的起点/宽度/位移写进自定义属性，
+     由 CSS 的 clamp(--amll-player-time) 时间轴精确驱动（作者样式 !important 优先于动画层）。 */
+  function fixBgMasks() {
+    if (!player) return;
+    var groups = player.currentLyricGroups || [], gi, wi;
+    for (gi = 0; gi < groups.length; gi++) {
+      var bgl = groups[gi] && groups[gi].bgLine;
+      var sw = bgl && bgl.splittedWords;
+      if (!sw || !sw.length) continue;
+      for (wi = 0; wi < sw.length; wi++) {
+        var w = sw[wi], el = w.mainElement;
+        if (!el) continue;
+        var st = w.startTime, en = Math.max(w.endTime, st + 1);
+        var width = w.width > 0 ? w.width : 24;
+        var pad = w.padding || 0;
+        var fh = w.height || 24;
+        var fade = fh * 0.28;
+        var rate = width / Math.max(en - st, 1);
+        var f = pad - (width + pad * 2) - fade / 2;
+        var lo = -(width + pad * 2 + fade);
+        if (el.getAttribute('data-bgfix') === st + '|' + width.toFixed(1)) continue;
+        el.style.setProperty('--bg-st', String(st));
+        el.style.setProperty('--bg-rate', rate.toFixed(4) + 'px');
+        el.style.setProperty('--bg-f', f.toFixed(1) + 'px');
+        el.style.setProperty('--bg-lo', lo.toFixed(1) + 'px');
+        el.setAttribute('data-bgfix', st + '|' + width.toFixed(1));
+      }
+    }
+  }
+
   function tick(now) {
     var dt = lastT ? now - lastT : 16;
     lastT = now;
@@ -442,8 +479,12 @@
       try {
         player.setCurrentTime(ct * 1000, isSeek);
         player.update(dt);
+        /* 和声逐字的 CSS 时间轴：clamp() 表达式里的 (var(--amll-player-time) - 字起点) */
+        var rootEl = player.getElement && player.getElement();
+        if (rootEl) rootEl.style.setProperty('--amll-player-time', String(Math.round(ct * 1000)));
       } catch (e) {}
       if (++collectTick % 24 === 0) collect();
+      if (collectTick % 30 === 0) fixBgMasks();
     }
     raf = requestAnimationFrame(tick);
   }

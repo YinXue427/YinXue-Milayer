@@ -7,7 +7,7 @@ var LyricOpts = (function () {
   var DEFAULTS = {
     amll: {
       size: 32,      /* 字号 px */
-      gap: 1.0,      /* 行距倍率 */
+      gap: 1.4,      /* 行距倍率 */
       spring: true,  /* 弹簧过渡 */
       blur: true,    /* 远处行模糊 */
       scale: true,   /* 当前行放大 */
@@ -32,6 +32,12 @@ var LyricOpts = (function () {
     var d = DEFAULTS[eng];
     var saved = Store.get('lyric_opt_' + eng, null) || {};
     var o = {};
+    /* 行距默认值 1.0 → 1.4：老用户存的是 1.0 时一次性迁移，之后不再覆盖手动调整 */
+    if (eng === 'amll' && saved.gap === 1 && !Store.get('lyric_opt_gap_v2', false)) {
+      saved.gap = d.gap;
+      Store.set('lyric_opt_' + eng, saved);
+      Store.set('lyric_opt_gap_v2', true);
+    }
     for (var k in d) {
       o[k] = (typeof saved[k] === typeof d[k]) ? saved[k] : d[k];
     }

@@ -25,7 +25,7 @@
 .amll-in-yxm.dom { --amll-lp-line-width-aspect: 1; }
 
 /* 行距跟随项目设置（原先 AMLL 固定 1.2） */
-.amll-in-yxm.dom { line-height: calc(var(--la-gap, 1) * 1.38); }
+.amll-in-yxm.dom { line-height: calc(var(--la-gap, 1.4) * 1.38); }
 
 /* 左对齐；右侧留白避免长句贴边 */
 .amll-in-yxm [class*="lyricLineWrapper"]:not([class*="isDuetWrapper"]) {
@@ -225,4 +225,31 @@ body.la-hide-passed.la-scrubbing .amll-in-yxm [class*="lyricLineWrapper"][data-p
   line-height: 1.12 !important;
   margin-top: -.34em !important;
   margin-bottom: -.1em !important;
+}
+
+/* ============================================================
+   和声行占位修正（v20）
+   上面的规则把 bgWrapper 强行改成 position:relative，于是"隐藏态"的和声
+   依然占高度：带和声的行比纯主行高出 28px，看起来就是这一行后面空一大截。
+   只在和声真正激活（FmKaba_bgWrapperActive）时参与排版，其余保持绝对定位。
+   ============================================================ */
+.amll-in-yxm [class*="bgWrapper"][class*="Hidden"] {
+  position: absolute !important;
+  top: 100% !important;
+  left: var(--lyric-line-padding-x) !important;
+  margin-top: 0 !important;
+  height: 0 !important;
+  overflow: visible;
+}
+
+/* ============================================================
+   和声逐字时间轴（v21）
+   AMLL 的逐字遮罩走 Web Animations，和声行被按整行时长归一化，
+   等主行唱完才擦。这里用 !important 声明盖掉动画（作者样式 !important
+   的优先级高于动画层），改为读取 --amll-player-time 的纯 CSS 时间轴，
+   每个字的起止由 JS 写进 --bg-st / --bg-rate / --bg-f / --bg-lo。
+   ============================================================ */
+.amll-in-yxm [class*="lyricBgLine"] .FmKaba_lyricMainLine span[data-bgfix] {
+  mask-position: clamp(var(--bg-lo, 0px), calc(var(--bg-f, 0px) + (var(--amll-player-time, 0) - var(--bg-st, 0)) * var(--bg-rate, 0px)), 0px) 0px !important;
+  -webkit-mask-position: clamp(var(--bg-lo, 0px), calc(var(--bg-f, 0px) + (var(--amll-player-time, 0) - var(--bg-st, 0)) * var(--bg-rate, 0px)), 0px) 0px !important;
 }
