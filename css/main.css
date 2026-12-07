@@ -139,11 +139,7 @@
      不额外添加实心底色，保持"上实下透"的自然过渡。 */
 
   /* 侧边栏顶部也做同样的渐变模糊：顶部与底部账号区都有柔和过渡 */
-  .sidebar::before {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 96px;
-    pointer-events: none; z-index: 0;
-    background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.15) 55%, rgba(0,0,0,0) 100%);
-  }
+  .sidebar::before { display: none; }
 
   /* ---------- 侧边模式（宽屏） ---------- */
   @media (min-width: 1000px) {
@@ -160,10 +156,14 @@
       position: fixed; top: 0; left: 0; bottom: 0;
       width: 288px; height: 100vh;
       padding: 20px 12px 14px; box-sizing: border-box;
-      background: rgba(14,14,18,0.55);
-      -webkit-backdrop-filter: blur(30px) saturate(1.3);
-      backdrop-filter: blur(30px) saturate(1.3);
-      border-right: 1px solid rgba(255,255,255,0.07);
+      background: linear-gradient(90deg,
+        rgba(0,0,0,.96) 0%,
+        rgba(0,0,0,.86) 30%,
+        rgba(0,0,0,.52) 64%,
+        rgba(0,0,0,0) 100%);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-right: none;
       position: relative; z-index: 30;
     }
 
