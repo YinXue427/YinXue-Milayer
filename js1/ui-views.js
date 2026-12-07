@@ -47,6 +47,10 @@ var tabSlider = $('tabSlider');
 var navIndicator = $('navIndicator');
 
 function switchTab(index) {
+  // 从歌单详情 / 歌手页切 tab：直接回到 tab 首页，不保留上次打开的详情
+  if (detailView.classList.contains('on') || artistView.classList.contains('on')) setView('lib');
+  // 设置 / 关于子页同理，切 tab 视为离开
+  if (typeof closeMySubView === 'function' && $('mySubView') && $('mySubView').classList.contains('on')) closeMySubView();
   currentTabIndex = index;
   navTabs.forEach((t, i) => t.classList.toggle('active', i === index));
 

@@ -270,7 +270,7 @@
     player.setEnableBlur(true);
     player.setEnableScale(true);
     player.setHidePassedLines(false);
-    player.setWordFadeWidth(0.5);
+    player.setWordFadeWidth(0.28);
     player.setOverscanPx(480);
 
     host.addEventListener('click', onHostClick);

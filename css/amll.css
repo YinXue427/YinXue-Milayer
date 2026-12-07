@@ -42,7 +42,7 @@
    只加在 lyricLine 的 padding 上时，盒子本身会溢出容器，等于没留白。 */
 .amll-in-yxm [class*="isDuetWrapper"] {
   box-sizing: border-box !important;
-  padding-right: 3em !important;
+  padding-right: 1em !important;
 }
 .amll-in-yxm [class*="lyricDuetLine"] { padding-right: 0 !important; }
 .amll-in-yxm [class*="lyricDuetLine"],
@@ -130,7 +130,7 @@ html[data-lyric-engine="amll"] .breath-anim { display: none !important; }
 
 /* 主行的 -1em/+1em 内边距在长句换行后会把内容撑出容器（实测 148px 高塞进 138px 行距），
    与下一行叠在一起。缩到 .35em，既保留遮罩渐变所需的边缘余量，又不再溢出。 */
-.amll-in-yxm [class*="lyricMainLine"] { margin: -.35em !important; padding: .35em !important; }
+.amll-in-yxm [class*="lyricMainLine"] { margin: -.2em !important; padding: .2em !important; }
 
 /* 和声行去掉左右内边距，右边缘才和主行、翻译对齐 */
 .amll-in-yxm [class*="lyricBgLine"] [class*="lyricMainLine"] {
@@ -157,7 +157,7 @@ html[data-lyric-engine="amll"] .breath-anim { display: none !important; }
 /* 2) 行距过松：wrapper 上下各 .4em（32px 字号下 25.6px）纯透明 padding，
       文字 32px 却要占 70px 一行，六行歌词能铺满整屏。
       压到 .18em，行高回到 56px 左右，接近 Apple Music 的密度。 */
-.amll-in-yxm [class*="lyricLineWrapper"] { padding-top: .18em !important; padding-bottom: .18em !important; }
+.amll-in-yxm [class*="lyricLineWrapper"] { padding-top: .06em !important; padding-bottom: .06em !important; }
 
 /* 2) 非当前行（Dim 层）固定 0.2，一屏灰字糊在一起。
       抬到 0.34；当前行带 FmKaba_active，排除掉，仍保持 dim=0。 */
@@ -168,10 +168,13 @@ html[data-lyric-engine="amll"] .breath-anim { display: none !important; }
 .amll-in-yxm [class*="lyricSubLine"]:empty { display: none !important; }
 
 /* 5) 翻译行和主行之间只有 .3em（9.6px），英文两行主行下面几乎贴死。 */
-.amll-in-yxm [class*="lyricLineWrapper"] { gap: .42em !important; }
+.amll-in-yxm [class*="lyricLineWrapper"] { gap: .02em !important; }
+/* 有翻译的行会多出一条副行；副行行高收紧，主行下沿到下一行的间距才和纯主行一致 */
+.amll-in-yxm [class*="lyricSubLine"] { line-height: 1.12 !important; margin-top: -.18em; }
+
 
 /* 6) 翻译行 0.46 偏暗，iPad 上几乎看不到；抬到 0.56。 */
-.amll-in-yxm [class*="lyricSubLine"] { opacity: .56; }
+.amll-in-yxm [class*="lyricSubLine"] { opacity: .62; }
 
 /* 7) 当前行放大 1.03 是向右长的（origin:0），句子贴满行宽时最后半个字会被
       line 的 contain:paint 裁掉。给行留一点右内边距当缓冲。 */
@@ -179,3 +182,31 @@ html[data-lyric-engine="amll"] .breath-anim { display: none !important; }
 
 /* 拖动进度条时，把「隐藏已唱过的行」临时解除，方便定位 */
 body.la-hide-passed.la-scrubbing .amll-in-yxm [class*="lyricLineWrapper"][data-past="1"] { opacity: 1 !important; }
+
+
+/* ============================================================
+   间奏点对齐（v18）
+   原生 .FmKaba_interludeDots 固定 left:0。当前行若是右对齐的对唱行，
+   点会跑到屏幕最左，跟右边那句歌词完全对不上。
+   ============================================================ */
+.amll-in-yxm [class*="isDuetWrapper"] [class*="interludeDots"],
+.amll-in-yxm [class*="lyricDuetLine"] [class*="interludeDots"] {
+  left: auto !important; right: 0 !important;
+  transform-origin: 100% 50% !important;
+}
+/* 普通行保持贴左，但和主行文字同一起点（主行有 .35em 内边距） */
+.amll-in-yxm [class*="lyricLineWrapper"]:not([class*="isDuetWrapper"]) [class*="interludeDots"] {
+  left: 10px !important;
+}
+
+
+/* ============================================================
+   逐字延迟（v18）
+   1) 主行自带 transition: opacity .3s .1s —— 换行后白字要等 100ms 才开始浮现，
+      看起来就是"字比声音慢半拍"。去掉延迟并缩短时长。
+   2) Bright/Dim 两层默认 .45s ease-out 交叉淡入，前 200ms 白字只有半亮，
+      逐字擦除的推进被"糊"住。压到 .16s。
+   ============================================================ */
+.amll-in-yxm .FmKaba_lyricMainLine { transition: opacity .12s ease !important; }
+.amll-in-yxm .FmKaba_lyricMainLineBright,
+.amll-in-yxm .FmKaba_lyricMainLineDim { transition: opacity .16s ease-out !important; }

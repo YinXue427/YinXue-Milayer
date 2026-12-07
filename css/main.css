@@ -281,9 +281,12 @@
       top: 0; right: 0; bottom: 0; left: 0;
       width: auto; height: auto;
     }
+    /* 设置 / 关于页：背景整幅铺满（含侧栏区域），只把内容右移让出侧栏，
+       否则背景会在侧栏右缘出现一道竖向接缝 */
     body.sb-side #mySubView {
-      top: 0; right: 0; bottom: 0; left: var(--sb-w);
+      top: 0; right: 0; bottom: 0; left: 0;
       width: auto; height: auto;
+      padding-left: calc(var(--sb-w) + 5vw);
     }
     /* 内容视觉位置不变：左 padding 补上侧边栏宽度，右 padding 补回 vw 差值 */
     /* 顶条毛玻璃避开侧边栏：侧栏自身是烟熏玻璃，不需要再叠一层，
@@ -295,7 +298,7 @@
     body.sb-side .detail-content { padding: 138px calc(5vw + 14.4px) 110px calc(var(--sb-w) + 5vw); }
     body.sb-side .artist-page { padding: 138px calc(5vw + 14.4px) 130px calc(var(--sb-w) + 5vw); }
     body.sb-side #detailView > .detail-nav,
-    body.sb-side #artistView > .detail-nav { padding: 0 40px 0 328px; }
+    body.sb-side #artistView > .detail-nav { padding: 0 40px 0 calc(var(--sb-w) + 40px); }
     /* 播放器页（点迷你条进入）：全屏铺满，盖住侧边栏 */
     /* 进入播放器（歌词全屏）时隐藏侧边栏，退出后恢复 */
     body.sb-side.player-open .sidebar {
