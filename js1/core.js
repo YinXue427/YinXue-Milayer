@@ -111,7 +111,7 @@ function toast(msg){
 /* 顶栏渐变模糊：88px 以下用 12 条同强度、透明度递减的横带叠出羽化
    （这个 Chromium 里 mask 会直接让 backdrop-filter 失效，只能用分层近似） */
 (function buildFrostFeather(){
-  var N = 12, H = 5, TOP = 88;
+  var N = 11, H = 4, TOP = 88;
   document.querySelectorAll('.frost').forEach(function(f){
     if (f.querySelector('.frost-step')) return;
     for (var i = 0; i < N; i++) {

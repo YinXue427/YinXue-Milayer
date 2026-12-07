@@ -151,19 +151,7 @@
   .tab-content::-webkit-scrollbar { width: 6px; display: block; }
   .tab-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
 
-  /* 顶栏下方的"艺术光晕"：把当前封面的色彩铺在顶部，向下柔和淡出。
-     它让顶栏毛玻璃永远有东西可采样（首屏不滚动也能看到材质），
-     同时比实色遮罩更接近 Apple Music 的专辑色氛围。 */
-  .tab-content::before {
-    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 460px;
-    z-index: -1; pointer-events: none;
-    background-image: linear-gradient(100deg, rgba(5,5,9,.42) 0%, rgba(5,5,9,.16) 46%, rgba(5,5,9,0) 78%), var(--current-bg, none);
-    background-size: cover; background-position: center 24%;
-    filter: blur(9px) saturate(1.15) brightness(.92);
-    opacity: .52;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 26%, rgba(0,0,0,.62) 58%, rgba(0,0,0,.22) 82%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 26%, rgba(0,0,0,.62) 58%, rgba(0,0,0,.22) 82%, transparent 100%);
-  }
+  /* 背景统一交给 .bg-layer 渲染，内容层不再叠加二次雾化，避免改变原有背景观感 */
 
 
   /* ============================================================
@@ -255,7 +243,7 @@
       flex: none;
       opacity: 0; visibility: hidden;
       transition: opacity .28s ease;
-      padding: 150px calc(3vw + 8.64px) 110px calc(288px + 3vw);
+      padding: 132px calc(3vw + 8.64px) 110px calc(288px + 3vw);
     }
     body.sb-side #tabSlider > .tab-content.tab-active { opacity: 1; visibility: visible; }
 
@@ -277,8 +265,8 @@
     body.sb-side #detailView > .frost,
     body.sb-side #artistView > .frost { left: 288px; }
 
-    body.sb-side .detail-content { padding: 160px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
-    body.sb-side .artist-page { padding: 160px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
+    body.sb-side .detail-content { padding: 138px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
+    body.sb-side .artist-page { padding: 138px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
     body.sb-side #detailView > .detail-nav,
     body.sb-side #artistView > .detail-nav { padding: 0 40px 0 328px; }
     /* 播放器页（点迷你条进入）：全屏铺满，盖住侧边栏 */
@@ -459,7 +447,7 @@
       flex: none;
       opacity: 0; visibility: hidden;
       transition: opacity .28s ease;
-      padding: 150px 5vw 110px;
+      padding: 132px 5vw 110px;
     }
     body.sb-top #tabSlider > .tab-content.tab-active {
       opacity: 1; visibility: visible;
@@ -766,7 +754,7 @@
 
   #detailView > .frost, #artistView > .frost { z-index: 110; }
 
-  .detail-content { width: 100%; max-width: 1800px; margin: 0 auto; padding: 160px 5vw 110px; }
+  .detail-content { width: 100%; max-width: 1800px; margin: 0 auto; padding: 138px 5vw 110px; }
   .detail-header {
     display: flex; gap: 50px; margin-bottom: 50px; align-items: flex-end;
     opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
@@ -788,7 +776,7 @@
     width: 100%;
     max-width: 1440px;
     margin: 0 auto;
-    padding: 160px 5vw 130px;
+    padding: 138px 5vw 130px;
   }
   .artist-side-card {
     position: sticky; top: 94px;
