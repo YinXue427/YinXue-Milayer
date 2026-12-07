@@ -48,23 +48,20 @@
 
   /* 毛玻璃顶条：放在不滚动的视口层内（与滚动卡片同属被提升的视图层），
      backdrop-filter 才能采到滚动卡片；absolute 钉顶，不随内容滚动。 */
-  .frost { position: absolute; top: 0; left: 0; right: 0; height: 160px; z-index: 3; pointer-events: none; }
+  .frost { position: absolute; top: 0; left: 0; right: 0; height: 104px; z-index: 3; pointer-events: none; }
   .frost-blur, .frost-tint { position: absolute; inset: 0; }
+  /* 注意：这张 Chromium 里 backdrop-filter 与 mask 同元素会让模糊失效，
+     所以这里不做遮罩淡出，改用"极轻的 tint + 底部 1px 高光"收边。 */
   .frost-blur {
-    -webkit-backdrop-filter: blur(26px) saturate(1.5);
-    backdrop-filter: blur(26px) saturate(1.5);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
+    -webkit-backdrop-filter: blur(30px) saturate(1.12);
+    backdrop-filter: blur(30px) saturate(1.12);
   }
   .frost-tint {
     background: linear-gradient(to bottom,
-      rgba(6,6,9,.34) 0%,
-      rgba(6,6,9,.26) 30%,
-      rgba(6,6,9,.14) 55%,
-      rgba(6,6,9,.04) 80%,
-      rgba(6,6,9,0) 100%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
+      rgba(8,8,12,.09) 0%,
+      rgba(8,8,12,.05) 55%,
+      rgba(8,8,12,.02) 85%,
+      rgba(8,8,12,0) 100%);
   }
   /* 旧的顶栏/侧边栏伪元素渐变全部关掉，统一由 frost 层负责 */
   .navbar::before, .sidebar::before, .sidebar::after { display: none !important; }
@@ -127,8 +124,8 @@
   .nav-right { display: flex; gap: 12px; align-items: center; z-index: 2; pointer-events: auto; }
 
   .detail-nav {
-    position: sticky; top: 0; flex: 0 0 auto; padding: 0 40px; height: 80px; z-index: 100;
-    background: linear-gradient(to bottom, rgba(6,6,9,.92) 0%, rgba(6,6,9,.70) 62%, rgba(6,6,9,.24) 88%, rgba(6,6,9,0) 100%);
+    position: absolute; top: 0; left: 0; right: 0; flex: 0 0 auto; padding: 0 40px; height: 80px; z-index: 130;
+    background: transparent;
   }
   .detail-nav .fav-btn:empty { display: none; }
   .detail-nav-title {
@@ -148,6 +145,20 @@
   }
   .tab-content::-webkit-scrollbar { width: 6px; display: block; }
   .tab-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+  /* 顶栏下方的"艺术光晕"：把当前封面的色彩铺在顶部，向下柔和淡出。
+     它让顶栏毛玻璃永远有东西可采样（首屏不滚动也能看到材质），
+     同时比实色遮罩更接近 Apple Music 的专辑色氛围。 */
+  .tab-content::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 460px;
+    z-index: -1; pointer-events: none;
+    background-image: linear-gradient(100deg, rgba(5,5,9,.42) 0%, rgba(5,5,9,.16) 46%, rgba(5,5,9,0) 78%), var(--current-bg, none);
+    background-size: cover; background-position: center 24%;
+    filter: blur(9px) saturate(1.15) brightness(.92);
+    opacity: .52;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 26%, rgba(0,0,0,.62) 58%, rgba(0,0,0,.22) 82%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 26%, rgba(0,0,0,.62) 58%, rgba(0,0,0,.22) 82%, transparent 100%);
+  }
 
 
   /* ============================================================
@@ -182,8 +193,8 @@
       /* 本地深色渐变垫在侧边栏自身：左实右透、顶部略深，与背景连续无断层；
          不依赖 backdrop-filter（它在被提升的视图层里采不到滚动内容） */
       background:
-        linear-gradient(to bottom, rgba(6,6,9,.30) 0%, rgba(6,6,9,0) 120px),
-        linear-gradient(90deg, rgba(6,6,9,.52) 0%, rgba(6,6,9,.34) 62%, rgba(6,6,9,.05) 100%);
+        linear-gradient(to bottom, rgba(6,6,9,.22) 0%, rgba(6,6,9,0) 160px),
+        linear-gradient(90deg, rgba(9,9,13,.40) 0%, rgba(9,9,13,.26) 58%, rgba(9,9,13,.08) 86%, rgba(9,9,13,0) 100%);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
       border-right: none;
@@ -225,8 +236,8 @@
     body.sb-side #libView > .navbar .nav-center { display: none; }
 
     body.sb-side #libView > .tab-viewport {
-      position: relative; top: auto; left: auto;
-      width: auto; height: calc(100% - 80px); min-height: 0;
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      width: auto; height: auto; min-height: 0;
     }
 
     /* tab 切换：淡入淡出 */
@@ -239,7 +250,7 @@
       flex: none;
       opacity: 0; visibility: hidden;
       transition: opacity .28s ease;
-      padding: 40px calc(3vw + 8.64px) 110px calc(288px + 3vw);
+      padding: 150px calc(3vw + 8.64px) 110px calc(288px + 3vw);
     }
     body.sb-side #tabSlider > .tab-content.tab-active { opacity: 1; visibility: visible; }
 
@@ -255,8 +266,8 @@
       width: auto; height: auto;
     }
     /* 内容视觉位置不变：左 padding 补上侧边栏宽度，右 padding 补回 vw 差值 */
-    body.sb-side .detail-content { padding: 40px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
-    body.sb-side .artist-page { padding: 40px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
+    body.sb-side .detail-content { padding: 120px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
+    body.sb-side .artist-page { padding: 120px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
     body.sb-side #detailView > .detail-nav,
     body.sb-side #artistView > .detail-nav { padding: 0 40px 0 328px; }
     /* 播放器页（点迷你条进入）：全屏铺满，盖住侧边栏 */
@@ -286,7 +297,7 @@
     /* 二级页顶部导航：保持透明，仅靠背景渐变 + 模糊实现过渡
        注意：不要在导航元素上加 mask，否则会连同按钮图标一起被裁淡 */
     #detailView > .detail-nav, #artistView > .detail-nav {
-      position: sticky; top: 0;
+      position: absolute; top: 0; left: 0; right: 0;
       background: transparent;
     }
     #playerView > .p-top {
@@ -730,14 +741,21 @@
 
   #detailView, #artistView { 
     background: transparent;
-    overflow-y: auto; z-index: 10; opacity: 0;
+    overflow: hidden; z-index: 10; opacity: 0;
     transition: opacity 0.32s ease;
   }
   #detailView.on, #artistView.on { opacity: 1; pointer-events: auto; }
-  #detailView::-webkit-scrollbar, #artistView::-webkit-scrollbar { width: 6px; }
-  #detailView::-webkit-scrollbar-thumb, #artistView::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
 
-  .detail-content { width: 100%; max-width: 1800px; margin: 0 auto; padding: 40px 5vw 110px; }
+  /* 二级页的滚动交给内层容器：毛玻璃作为它的兄弟节点钉在顶部，
+     才能采到滚过去的封面（和主页 .tab-viewport + .frost 同构）。 */
+.detail-viewport, .artist-viewport { position: absolute; inset: 0; overflow: hidden; }
+  .detail-scroll, .artist-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .detail-scroll::-webkit-scrollbar, .artist-scroll::-webkit-scrollbar { width: 6px; }
+  .detail-scroll::-webkit-scrollbar-thumb, .artist-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+  #detailView > .frost, #artistView > .frost { z-index: 110; }
+
+  .detail-content { width: 100%; max-width: 1800px; margin: 0 auto; padding: 120px 5vw 110px; }
   .detail-header {
     display: flex; gap: 50px; margin-bottom: 50px; align-items: flex-end;
     opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
@@ -759,7 +777,7 @@
     width: 100%;
     max-width: 1440px;
     margin: 0 auto;
-    padding: 40px 5vw 130px;
+    padding: 120px 5vw 130px;
   }
   .artist-side-card {
     position: sticky; top: 94px;
@@ -1311,6 +1329,7 @@
 
   @media (max-width: 900px) {
     .navbar { padding: 0 16px; height: 72px; gap: 10px; }
+    .frost { height: 72px; }
     .nav-center { position: static; transform: none; margin: 0 auto; flex: none; }
     .nav-tab { padding: 9px 16px; font-size: 13.5px; }
     .brand-info { display: none; }
@@ -1325,7 +1344,7 @@
     .settings-preview { min-height: 280px; }
     .my-subview-body.is-settings { overflow-y: auto; justify-content: flex-start; }
     .my-subview-body.is-settings .settings-layout { height: auto; max-height: none; }
-    .detail-content { padding: 20px 20px 110px; } 
+    .detail-content { padding: 96px 20px 110px; } 
     .detail-header { flex-direction: column; align-items: center; text-align: center; gap: 24px; } 
     .detail-cover-wrap { width: 200px; height: 200px; } 
     .grid-list { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; } 
@@ -1341,7 +1360,7 @@
     
     .artist-page {
       grid-template-columns: 1fr; gap: 30px;
-      padding: 32px 20px 130px;
+      padding: 96px 20px 130px;
     }
     .artist-side-card { position: static; padding: 26px 20px 22px; }
     .artist-side-avatar { max-width: 180px; margin-bottom: 18px; }
@@ -1582,7 +1601,7 @@ body.tour-open{overflow:hidden}
   /* —— 歌单 / 专辑详情：顶栏固定 —— */
   #detailView > .detail-nav,
   #artistView > .detail-nav {
-    position: sticky; top: 0; z-index: 120;
+    position: absolute; top: 0; left: 0; right: 0; z-index: 130;
     height: 64px; padding: 0 12px;
   }
   .detail-nav-title { font-size: 17px; max-width: 38vw; margin-left: 4px; }
@@ -1590,7 +1609,7 @@ body.tour-open{overflow:hidden}
   .detail-nav .btn.primary { height: 34px; padding: 0 12px; font-size: 12.5px; border-radius: 17px; }
   .detail-nav .btn.primary .ic { width: 15px; height: 15px; margin-right: 2px !important; }
   .detail-nav .fav-btn { display: none; }
-  .detail-content { padding: 16px 16px 96px; }
+  .detail-content { padding: 92px 16px 96px; }
   .detail-header { flex-direction: column; align-items: center; text-align: center; gap: 16px; margin-bottom: 28px; }
   .detail-cover-wrap { width: 160px; height: 160px; border-radius: 18px; }
   .detail-name { font-size: 26px; margin-bottom: 10px; }
@@ -1598,7 +1617,7 @@ body.tour-open{overflow:hidden}
   .detail-sub { font-size: 12.5px; }
 
   /* —— 歌手页 —— */
-  .artist-page { grid-template-columns: 1fr; gap: 24px; padding: 16px 16px 100px; }
+  .artist-page { grid-template-columns: 1fr; gap: 24px; padding: 92px 16px 100px; }
   .artist-side-card { position: static; padding: 22px 18px 18px; border-radius: 20px; }
   .artist-side-avatar { max-width: 150px; margin-bottom: 14px; }
   .artist-side-name { font-size: 22px; }
