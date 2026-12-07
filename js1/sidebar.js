@@ -30,6 +30,7 @@ function applySbMode() {
   const body = document.body;
   body.classList.toggle('sb-side', side);
   body.classList.toggle('sb-top', !side);
+  if (typeof applySbMini === 'function') applySbMini();
 
   // 顶部模式下显示"切回侧边栏"按钮（仅宽屏有意义）
   const btn = $('navSidebarBtn');
@@ -82,6 +83,21 @@ function syncSidebarTabs(index) {
 }
 
 /* ---------- 折叠 ---------- */
+/* 折叠态（只留图标的窄侧边栏），与分区折叠互不影响 */
+var sbMini = !!Store.get('sb_mini', false);
+
+function applySbMini() {
+  document.body.classList.toggle('sb-mini', !!(sbMini && isSidebarMode()));
+  var btn = $('sbCollapseBtn');
+  if (btn) btn.title = sbMini ? '展开侧边栏' : '折叠侧边栏';
+}
+
+function setSbMini(v) {
+  sbMini = !!v;
+  Store.set('sb_mini', sbMini);
+  applySbMini();
+}
+
 function applySbCollapsed() {
   document.querySelectorAll('#sbLists .sb-section').forEach(sec => {
     const key = sec.dataset.section;
@@ -200,6 +216,12 @@ var sbProfileCache = null;
     });
   }
 
+  const collapseBtn = $('sbCollapseBtn');
+  if (collapseBtn) collapseBtn.addEventListener('click', (ev) => {
+    ev.preventDefault(); ev.stopPropagation();
+    setSbMini(!sbMini);
+  });
+
   const modeBtn = $('sbModeToggle');
   if (modeBtn) modeBtn.addEventListener('click', (ev) => {
     ev.preventDefault(); ev.stopPropagation();
@@ -254,6 +276,7 @@ try { renderSidebarLists(); renderSidebarAccount(null); } catch (e) { console.wa
 try {
   document.body.classList.add('sb-init');
   applySbMode();
+  applySbMini();
   requestAnimationFrame(() => {
     requestAnimationFrame(() => document.body.classList.remove('sb-init'));
   });

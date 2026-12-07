@@ -63,13 +63,13 @@
   }
   .frost-tint {
     background: linear-gradient(to bottom,
-      rgba(8,8,12,.09) 0%,
-      rgba(8,8,12,.05) 55%,
-      rgba(8,8,12,.01) 88%,
+      rgba(8,8,12,.30) 0%,
+      rgba(8,8,12,.16) 40%,
+      rgba(8,8,12,.05) 74%,
       rgba(8,8,12,0) 100%);
   }
   /* 旧的顶栏/侧边栏伪元素渐变全部关掉，统一由 frost 层负责 */
-  .navbar::before, .sidebar::before, .sidebar::after { display: none !important; }
+  .navbar::before, .sidebar::after { display: none !important; }
   audio { display: none !important; width: 0 !important; height: 0 !important; }
 
   .view{
@@ -178,21 +178,48 @@
       transform: none;
     }
 
+    body.sb-side { --sb-w: 236px; }
+    body.sb-side.sb-mini { --sb-w: 76px; }
+
     body.sb-side .sidebar {
       display: flex; flex-direction: column;
       position: fixed; top: 0; left: 0; bottom: 0;
-      width: 288px; height: 100vh;
+      width: var(--sb-w); height: 100vh;
       padding: 20px 12px 14px; box-sizing: border-box;
-      /* 本地深色渐变垫在侧边栏自身：左实右透、顶部略深，与背景连续无断层；
-         不依赖 backdrop-filter（它在被提升的视图层里采不到滚动内容） */
-      background:
-        linear-gradient(to bottom, rgba(6,6,9,.22) 0%, rgba(6,6,9,0) 160px),
-        linear-gradient(90deg, rgba(9,9,13,.40) 0%, rgba(9,9,13,.26) 58%, rgba(9,9,13,.08) 86%, rgba(9,9,13,0) 100%);
+      /* 侧边栏本身透明：直接透出页面背景，与内容区同一张底 */
+      background: transparent;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
       border-right: none;
       position: relative; z-index: 30;
+      transition: width .3s cubic-bezier(.22,.61,.36,1), padding .3s cubic-bezier(.22,.61,.36,1);
     }
+    /* 只在品牌区给一层极淡的顶部压暗，保证标题在明亮封面上仍可读 */
+    body.sb-side .sidebar::before {
+      content: ''; position: absolute; left: 0; right: 0; top: 0; height: 132px;
+      background: linear-gradient(to bottom, rgba(5,5,8,.26) 0%, rgba(5,5,8,.10) 58%, rgba(5,5,8,0) 100%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ---------- 折叠态（只留图标） ---------- */
+    body.sb-side.sb-mini .sidebar { padding: 20px 10px 14px; }
+    body.sb-side.sb-mini .sidebar::before { height: 96px; }
+    body.sb-side.sb-mini .sb-brand {
+      flex-direction: column; gap: 12px;
+      padding: 2px 0 14px; align-items: center;
+    }
+    body.sb-side.sb-mini .sb-brand-avatar { width: 38px; height: 38px; }
+    body.sb-side.sb-mini .sb-brand-text,
+    body.sb-side.sb-mini .sb-lists,
+    body.sb-side.sb-mini .sb-account { display: none !important; }
+    body.sb-side.sb-mini .sb-mode-row { justify-content: center; padding: 0 0 10px; margin-top: auto; }
+    body.sb-side.sb-mini .sb-mode-btn { display: none; }
+    body.sb-side.sb-mini .sb-nav-item {
+      width: 48px; margin: 2px auto; padding: 0;
+      justify-content: center; gap: 0;
+    }
+    body.sb-side.sb-mini .sb-nav-item span { display: none; }
+    body.sb-side.sb-mini .sb-collapse-btn svg { transform: rotate(180deg); }
 
     body.sb-side #libView > .navbar {
       position: relative; top: auto; left: auto;
@@ -243,7 +270,7 @@
       flex: none;
       opacity: 0; visibility: hidden;
       transition: opacity .28s ease;
-      padding: 132px calc(3vw + 8.64px) 110px calc(288px + 3vw);
+      padding: 132px calc(3vw + 8.64px) 110px calc(var(--sb-w) + 3vw);
     }
     body.sb-side #tabSlider > .tab-content.tab-active { opacity: 1; visibility: visible; }
 
@@ -255,7 +282,7 @@
       width: auto; height: auto;
     }
     body.sb-side #mySubView {
-      top: 0; right: 0; bottom: 0; left: 288px;
+      top: 0; right: 0; bottom: 0; left: var(--sb-w);
       width: auto; height: auto;
     }
     /* 内容视觉位置不变：左 padding 补上侧边栏宽度，右 padding 补回 vw 差值 */
@@ -263,10 +290,10 @@
        否则会在侧栏内部留下一条 104px 的横向亮带 */
     body.sb-side #libView > .frost,
     body.sb-side #detailView > .frost,
-    body.sb-side #artistView > .frost { left: 288px; }
+    body.sb-side #artistView > .frost { left: var(--sb-w); }
 
-    body.sb-side .detail-content { padding: 138px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
-    body.sb-side .artist-page { padding: 138px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
+    body.sb-side .detail-content { padding: 138px calc(5vw + 14.4px) 110px calc(var(--sb-w) + 5vw); }
+    body.sb-side .artist-page { padding: 138px calc(5vw + 14.4px) 130px calc(var(--sb-w) + 5vw); }
     body.sb-side #detailView > .detail-nav,
     body.sb-side #artistView > .detail-nav { padding: 0 40px 0 328px; }
     /* 播放器页（点迷你条进入）：全屏铺满，盖住侧边栏 */
@@ -289,8 +316,8 @@
     /* 迷你播放器：以内容区（侧边栏右侧）为基准居中，避免偏左 */
     body.sb-side #mini {
       /* .mini 的父元素是全屏 .app，所以以 100vw 为基准，在侧边栏右侧区域内居中 */
-      left: calc(288px + (100vw - 288px) / 2);
-      width: calc(100vw - 288px - 60px);
+      left: calc(var(--sb-w) + (100vw - var(--sb-w)) / 2);
+      width: calc(100vw - var(--sb-w) - 60px);
     }
 
     /* 二级页顶部导航：保持透明，仅靠背景渐变 + 模糊实现过渡
@@ -413,7 +440,7 @@
   /* 二级页面层级 */
   @media (min-width: 1000px) {
     body.sb-side #detailView, body.sb-side #artistView, body.sb-side #mySubView { z-index: 20; }
-    body.sb-side #mySubView { left: 288px; }
+    body.sb-side #mySubView { left: var(--sb-w); }
   }
 
   /* ---------- 顶部模式（宽屏）：不显示侧边栏 ---------- */
@@ -459,11 +486,21 @@
   }
 
   /* ---------- 侧边栏内部 ---------- */
-  .sb-brand { display: flex; align-items: center; gap: 14px; padding: 6px 12px 20px 28px; flex: none; position: relative; z-index: 1; }
+  .sb-brand { display: flex; align-items: center; gap: 12px; padding: 6px 16px 18px 20px; flex: none; position: relative; z-index: 1; }
+  .sb-mode-row { display: flex; align-items: center; gap: 8px; }
+  .sb-collapse-btn {
+    flex: none; width: 36px; height: 36px; border-radius: 12px; border: none;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    background: transparent; color: rgba(255,255,255,.5);
+    transition: background-color .2s cubic-bezier(.2,0,0,1), color .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sb-collapse-btn:hover { background: rgba(255,255,255,.10); color: #fff; }
+  .sb-collapse-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.22,.61,.36,1); }
   .sb-brand-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: 50% 40%; border: none; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 3px 14px rgba(0,0,0,0.45); filter: saturate(0.9) brightness(0.97); background: #16161b; }
   .sb-brand-text { min-width: 0; }
-  .sb-brand-name { font-size: 18px; font-weight: 680; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.02em; }
-  .sb-brand-sub { font-size: 12.5px; color: rgba(255,255,255,.55); margin-top: 3px; }
+  .sb-brand-name { font-size: 16.5px; letter-spacing: -.01em; font-weight: 680; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.02em; }
+  .sb-brand-sub { font-size: 11.5px; color: rgba(255,255,255,.55); margin-top: 3px; }
 
   .sb-nav { display: flex; flex-direction: column; gap: 4px; padding: 0; flex: none; position: relative; z-index: 1; }
   .sb-nav-item {
@@ -528,13 +565,14 @@
 
   .sb-mode-row { flex: none; padding: 4px 12px 10px; position: relative; z-index: 1; }
   .sb-mode-btn {
-    display: flex; align-items: center; gap: 12px; width: 100%;
+    display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0;
     height: 40px; padding: 0 16px; border-radius: 20px; border: none; cursor: pointer;
     background: transparent; color: rgba(255,255,255,0.48);
     font-size: 12.5px; font-family: inherit; text-align: left;
     transition: background-color .2s cubic-bezier(.2,0,0,1), color .2s cubic-bezier(.2,0,0,1);
   }
   .sb-mode-btn:hover { background-color: rgba(255,255,255,0.08); color: rgba(255,255,255,0.88); }
+  .sb-mode-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sb-mode-btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
   .sb-account { flex: none; border-top: 1px solid rgba(255,255,255,0.07); padding: 12px 0 0; position: relative; z-index: 1; }
