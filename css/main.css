@@ -81,6 +81,12 @@
   #playerView{transform:translateY(30px) scale(.98);z-index:20;overflow:hidden;background:transparent}
   #playerView.on{opacity:1;pointer-events:auto;transform:none}
 
+  /* 隐藏视图必须彻底不接收事件：
+     子元素上的 pointer-events:auto（nav-left/nav-right/内联样式）会覆盖父级的 none，
+     导致不可见的顶栏按钮仍能命中。这里用后代选择器 + !important 强制失效。 */
+  .view:not(.on), .view:not(.on) * { pointer-events: none !important; }
+  .my-subview:not(.on), .my-subview:not(.on) * { pointer-events: none !important; }
+
   .navbar {
     position: absolute; top: 0; left: 0; width: 100%; height: 80px;
     z-index: 100; display: flex; align-items: center; justify-content: space-between;

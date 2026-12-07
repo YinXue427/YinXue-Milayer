@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0c'/%3E%3Cpath d='M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/amll.css">
+  <link rel="stylesheet" href="css/main.css?v=239">
+  <link rel="stylesheet" href="css/amll.css?v=239">
   <style>
   /* 首次启动开场动画：内联，保证首帧就是黑场，不等外部 CSS */
   #intro{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:#040407;opacity:1;pointer-events:auto;transition:opacity .52s cubic-bezier(.4,0,.2,1)}
@@ -353,7 +353,7 @@ try {
         <div class="about-content">
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
-          <div class="about-version" id="aboutVersion">v2.39-1207</div>
+          <div class="about-version" id="aboutVersion">v2.40-1207</div>
           <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
           <div class="about-actions">
             <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
@@ -438,7 +438,7 @@ try {
           <svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px;margin-right:2px;"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 4.5v15" stroke="currentColor" stroke-width="1.7"/></svg>侧边栏
         </button>
         <button class="btn ghost" id="navLoginBtn">登录</button>
-        <button class="btn primary" id="openImport" style="pointer-events:auto;z-index:10;">
+        <button class="btn primary" id="openImport">
           <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>导入
         </button>
       </div>
