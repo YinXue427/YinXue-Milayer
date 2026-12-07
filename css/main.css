@@ -46,10 +46,21 @@
     transition: background 0.3s; pointer-events: none;
   }
 
-  /* 顶部统一渐变：整宽一层，左侧深、向右自然淡出，避免侧边栏与内容交界处断层 */
-  .top-wash {
+  /* 顶部毛玻璃：放在视图内部、内容之后绘制，backdrop 能采到真实滚动的卡片。
+     ::before 整宽均匀模糊（纵向淡出），::after 左深右透的暗色渐变。 */
+  .view-frost {
     position: absolute; top: 0; left: 0; right: 0; height: 150px;
-    z-index: 2; pointer-events: none;
+    z-index: 3; pointer-events: none;
+  }
+  .view-frost::before {
+    content: ''; position: absolute; inset: 0;
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,.55) 70%, rgba(0,0,0,.15) 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,.55) 70%, rgba(0,0,0,.15) 88%, transparent 100%);
+  }
+  .view-frost::after {
+    content: ''; position: absolute; inset: 0;
     background: linear-gradient(90deg,
       rgba(6,6,9,.46) 0%,
       rgba(6,6,9,.35) 10%,
@@ -57,12 +68,14 @@
       rgba(6,6,9,.12) 27%,
       rgba(6,6,9,.03) 37%,
       rgba(6,6,9,0) 46%);
-    -webkit-backdrop-filter: blur(20px) saturate(1.35);
-    backdrop-filter: blur(20px) saturate(1.35);
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.16) 90%, transparent 100%);
     mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.16) 90%, transparent 100%);
   }
-  /* 顶栏与侧边栏自带的渐变关掉，统一由 .top-wash 负责 */
+  /* 详情/歌手页整体滚动：frost 用 sticky 钉在视口顶 */
+  #detailView > .view-frost, #artistView > .view-frost {
+    position: sticky; top: 0; height: 0; flex: none;
+  }
+  /* 旧的顶栏/侧边栏顶部渐变全部关掉，统一由 .view-frost 负责 */
   .navbar::before, .sidebar::after { display: none !important; }
   audio { display: none !important; width: 0 !important; height: 0 !important; }
 
@@ -197,7 +210,7 @@
   @media (min-width: 1000px) {
     body.sb-side #libView.lib-layout {
       position: absolute;
-      top: 0; right: 0; bottom: 0; left: 288px;  /* 给 fixed 侧边栏让位 */
+      top: 0; right: 0; bottom: 0; left: 0;  /* 全宽：内容从侧边栏下方滚过，毛玻璃才有东西可模糊 */
       display: block;
       height: auto; overflow: hidden;
       transform: none;
@@ -233,9 +246,10 @@
       - backdrop-filter 让从下方滚过的内容被实时模糊
       - mask 让模糊本身也淡出，没有硬边
     */
-    /* 顶栏渐变模糊：侧边 / 顶部两种模式都生效，始终落在“导入”按钮那一行 */
+    /* 顶栏渐变模糊统一交给 .view-frost，这里关掉旧层 */
     body.sb-side #libView > .navbar::before,
     body.sb-top #libView > .navbar::before {
+      display: none !important;
       content: '';
       position: absolute;
       top: 0; left: 0; right: 0; bottom: auto;
@@ -279,18 +293,26 @@
       flex: none;
       opacity: 0; visibility: hidden;
       transition: opacity .28s ease;
-      padding: 40px 3vw 110px;
+      padding: 40px calc(3vw + 8.64px) 110px calc(288px + 3vw);
     }
     body.sb-side #tabSlider > .tab-content.tab-active { opacity: 1; visibility: visible; }
 
     /* 二级页面让出侧边栏（用 inset 一次性覆盖 .view{inset:0}） */
     /* 二级页也只在侧边栏右侧区域显示 */
     body.sb-side #detailView,
-    body.sb-side #artistView,
+    body.sb-side #artistView {
+      top: 0; right: 0; bottom: 0; left: 0;
+      width: auto; height: auto;
+    }
     body.sb-side #mySubView {
       top: 0; right: 0; bottom: 0; left: 288px;
       width: auto; height: auto;
     }
+    /* 内容视觉位置不变：左 padding 补上侧边栏宽度，右 padding 补回 vw 差值 */
+    body.sb-side .detail-content { padding: 40px calc(5vw + 14.4px) 110px calc(288px + 5vw); }
+    body.sb-side .artist-page { padding: 40px calc(5vw + 14.4px) 130px calc(288px + 5vw); }
+    body.sb-side #detailView > .detail-nav,
+    body.sb-side #artistView > .detail-nav { padding: 0 40px 0 328px; }
     /* 播放器页（点迷你条进入）：全屏铺满，盖住侧边栏 */
     /* 进入播放器（歌词全屏）时隐藏侧边栏，退出后恢复 */
     body.sb-side.player-open .sidebar {
@@ -329,8 +351,6 @@
       backdrop-filter: none;
     }
     /* 用伪元素承载渐变模糊，不干扰按钮本身 */
-    #detailView > .detail-nav::after,
-    #artistView > .detail-nav::after,
     #playerView > .p-top::after {
       content: '';
       position: absolute;
