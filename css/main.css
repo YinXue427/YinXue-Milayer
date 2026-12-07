@@ -46,20 +46,32 @@
     transition: background 0.3s; pointer-events: none;
   }
 
-  /* 顶部毛玻璃：放在视图内部、内容之后绘制，backdrop 能采到真实滚动的卡片。
-     ::before 整宽均匀模糊（纵向淡出），::after 左深右透的暗色渐变。 */
-  .view-frost {
-    position: absolute; top: 0; left: 0; right: 0; height: 150px;
-    z-index: 3; pointer-events: none;
+  /* 毛玻璃统一层：顶部横条 + 左侧竖条，同一套左深右透渐变，
+     纵向 mask 互补交接（顶部淡出 = 左侧淡入），整片 L 形连续无断层。
+     放在视图内部、内容之后绘制，backdrop 采到真实滚动的卡片。 */
+  .view-frost, .side-frost { position: absolute; pointer-events: none; }
+  .view-frost { top: 0; left: 0; right: 0; height: 160px; z-index: 3; }
+  .side-frost { top: 0; left: 0; right: 0; bottom: 0; z-index: 2; }
+  .view-frost::before, .side-frost::before {
+    content: ''; position: absolute; inset: 0;
+    -webkit-backdrop-filter: blur(26px) saturate(1.5);
+    backdrop-filter: blur(26px) saturate(1.5);
   }
   .view-frost::before {
-    content: ''; position: absolute; inset: 0;
-    -webkit-backdrop-filter: blur(22px) saturate(1.5);
-    backdrop-filter: blur(22px) saturate(1.5);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,.55) 70%, rgba(0,0,0,.15) 88%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,.55) 70%, rgba(0,0,0,.15) 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
   }
-  .view-frost::after {
+  .side-frost::before {
+    -webkit-mask-image:
+      linear-gradient(90deg, #000 0, #000 288px, transparent 438px),
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.55) 75px, rgba(0,0,0,.9) 120px, #000 160px);
+    mask-image:
+      linear-gradient(90deg, #000 0, #000 288px, transparent 438px),
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.55) 75px, rgba(0,0,0,.9) 120px, #000 160px);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .view-frost::after, .side-frost::after {
     content: ''; position: absolute; inset: 0;
     background: linear-gradient(90deg,
       rgba(6,6,9,.46) 0%,
@@ -68,15 +80,33 @@
       rgba(6,6,9,.12) 27%,
       rgba(6,6,9,.03) 37%,
       rgba(6,6,9,0) 46%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.16) 90%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 44%, rgba(0,0,0,.55) 72%, rgba(0,0,0,.16) 90%, transparent 100%);
+  }
+  .view-frost::after {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.1) 90%, transparent 100%);
+  }
+  .side-frost::after {
+    -webkit-mask-image:
+      linear-gradient(90deg, #000 0, #000 288px, transparent 438px),
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.55) 75px, rgba(0,0,0,.9) 120px, #000 160px);
+    mask-image:
+      linear-gradient(90deg, #000 0, #000 288px, transparent 438px),
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.55) 75px, rgba(0,0,0,.9) 120px, #000 160px);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
   }
   /* 详情/歌手页整体滚动：frost 用 sticky 钉在视口顶 */
-  #detailView > .view-frost, #artistView > .view-frost {
+  #detailView > .view-frost, #artistView > .view-frost,
+  #detailView > .side-frost, #artistView > .side-frost {
     position: sticky; top: 0; height: 0; flex: none;
   }
-  /* 旧的顶栏/侧边栏顶部渐变全部关掉，统一由 .view-frost 负责 */
-  .navbar::before, .sidebar::after { display: none !important; }
+  #detailView > .side-frost::before, #artistView > .side-frost::before,
+  #detailView > .side-frost::after, #artistView > .side-frost::after { height: 100vh; }
+  /* 顶部导航模式 / 窄屏没有侧边栏，左侧竖条不显示 */
+  body.sb-top .side-frost { display: none; }
+  @media (max-width: 999px) { .side-frost { display: none; } }
+  /* 旧的顶栏/侧边栏渐变全部关掉，统一由 frost 层负责 */
+  .navbar::before, .sidebar::before, .sidebar::after { display: none !important; }
   audio { display: none !important; width: 0 !important; height: 0 !important; }
 
   .view{
@@ -171,25 +201,7 @@
      不额外添加实心底色，保持"上实下透"的自然过渡。 */
 
   /* 侧边栏顶部也做同样的渐变模糊：顶部与底部账号区都有柔和过渡 */
-  /* 侧边栏毛玻璃：内容垫在下面，左深右透，右侧用 mask 自然淡出 */
-  .sidebar::before {
-    content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-    background: linear-gradient(90deg,
-      rgba(0,0,0,.72) 0%,
-      rgba(0,0,0,.55) 38%,
-      rgba(0,0,0,.28) 68%,
-      rgba(0,0,0,0) 100%);
-    -webkit-backdrop-filter: blur(30px) saturate(1.35);
-    backdrop-filter: blur(30px) saturate(1.35);
-    -webkit-mask-image:
-      linear-gradient(90deg, #000 0%, #000 55%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, transparent 38px, #000 108px);
-    mask-image:
-      linear-gradient(90deg, #000 0%, #000 55%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, transparent 38px, #000 108px);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
-  }
+  /* 侧边栏毛玻璃改由视图内 .side-frost 统一承担（与顶部同一套渐变，连续无断层） */
   /* 顶部与 top 栏同一套：页面内容垫底 + 下拉式模糊 */
   .sidebar::after {
     content: ''; position: absolute; top: 0; left: 0; right: 0; height: 120px;
