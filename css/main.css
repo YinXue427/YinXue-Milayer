@@ -139,7 +139,35 @@
      不额外添加实心底色，保持"上实下透"的自然过渡。 */
 
   /* 侧边栏顶部也做同样的渐变模糊：顶部与底部账号区都有柔和过渡 */
-  .sidebar::before { display: none; }
+  /* 侧边栏毛玻璃：内容垫在下面，左深右透，右侧用 mask 自然淡出 */
+  .sidebar::before {
+    content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(90deg,
+      rgba(0,0,0,.72) 0%,
+      rgba(0,0,0,.55) 38%,
+      rgba(0,0,0,.28) 68%,
+      rgba(0,0,0,0) 100%);
+    -webkit-backdrop-filter: blur(30px) saturate(1.35);
+    backdrop-filter: blur(30px) saturate(1.35);
+    -webkit-mask-image:
+      linear-gradient(90deg, #000 0%, #000 55%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, transparent 38px, #000 108px);
+    mask-image:
+      linear-gradient(90deg, #000 0%, #000 55%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, transparent 38px, #000 108px);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  /* 顶部与 top 栏同一套：页面内容垫底 + 下拉式模糊 */
+  .sidebar::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 96px;
+    z-index: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,.45) 0%, rgba(0,0,0,.16) 55%, rgba(0,0,0,0) 100%);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    -webkit-mask-image: linear-gradient(to bottom, #000 28%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 28%, transparent 100%);
+  }
 
   /* ---------- 侧边模式（宽屏） ---------- */
   @media (min-width: 1000px) {
@@ -156,11 +184,7 @@
       position: fixed; top: 0; left: 0; bottom: 0;
       width: 288px; height: 100vh;
       padding: 20px 12px 14px; box-sizing: border-box;
-      background: linear-gradient(90deg,
-        rgba(0,0,0,.96) 0%,
-        rgba(0,0,0,.86) 30%,
-        rgba(0,0,0,.52) 64%,
-        rgba(0,0,0,0) 100%);
+      background: transparent;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
       border-right: none;
