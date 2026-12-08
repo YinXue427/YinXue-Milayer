@@ -1,21 +1,23 @@
 /* ============================================================
    淡入淡出 / 无缝衔接
-   - fade_on：开播淡入、歌尾淡出、暂停轻淡出（音量包络，不动音频数据）
+   - fade_on：开播淡入、歌尾淡出、暂停轻淡出（都是音量包络）
    - gapless：提前取好下一首地址，并用隐藏 <audio> 预热缓冲；
               歌尾淡完立刻接上，不再等接口 / 等首字节
-   - 音量包络走 Web Audio 的 GainNode 自动化（音频线程执行），
-     切歌瞬间主线程在换封面、重绘网格也不会把淡入卡掉；
-     不支持时回退到 audio.volume 的 rAF 渐变
+   - 音量包络直接改 audio.volume，用 40ms 定时器做「指数逼近」：
+     每步都向目标靠一段比例，被主线程卡住只会少走几步，
+     不会出现「时间到了就一把跳到目标」的突跳。
+     （不用 Web Audio 的 MediaElementSource：跨域音源接进去
+      在部分环境下会直接变成静音，宁可要听感稳的阶梯。）
    ============================================================ */
 
 var Fade = (function () {
   var on = true;
   var ms = 1200;
   var gapless = true;
-  var base = 0.8;          /* 目标音量（逻辑音量，存 Store） */
+  var base = 0.8;
 
-  var ctx = null, gain = null, useGain = false;
-  var raf = 0;
+  var timer = 0;
+  var target = 0;
   var fadingOutAtEnd = false;
 
   var preAudio = null;
@@ -23,58 +25,36 @@ var Fade = (function () {
 
   function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
 
-  /* ---------- 音量载体 ---------- */
-  function ensureGraph() {
-    if (useGain) return true;
-    if (ctx) return false;
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-      ctx = new AC();
-      var src = ctx.createMediaElementSource(audio);
-      gain = ctx.createGain();
-      gain.gain.value = 0;
-      src.connect(gain);
-      gain.connect(ctx.destination);
-      audio.volume = 1;           /* 总音量交给 gain 控制 */
-      useGain = true;
-      return true;
-    } catch (e) {
-      ctx = null; gain = null; useGain = false;
-      return false;
-    }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
+
+  function apply(v) {
+    v = Math.max(0, Math.min(1, v));
+    try { audio.volume = v; } catch (e) {}
   }
 
-  function setVolume(v, rampMs, curve) {
-    v = Math.max(0, Math.min(1, v));
-    if (useGain && ctx && gain) {
-      var t = ctx.currentTime;
-      var g = gain.gain;
-      var cur = g.value;
-      try { g.cancelScheduledValues(t); } catch (e) {}
-      g.setValueAtTime(cur, t);
-      if (!rampMs) { g.setValueAtTime(v, t); return; }
-      if (curve === 'out') { g.linearRampToValueAtTime(v, t + rampMs / 1000); return; }
-      /* 淡入：用 8 段折线近似 ease-out */
-      var N = 8;
-      for (var i = 1; i <= N; i++) {
-        var p = i / N;
-        var e = 1 - Math.pow(1 - p, 3);
-        g.linearRampToValueAtTime(cur + (v - cur) * e, t + (rampMs / 1000) * p);
+  /* shape: 'in'（ease-out，起步快收尾稳） / 'out'（等速） */
+  function ramp(to, dur, shape) {
+    to = Math.max(0, Math.min(1, to));
+    dur = Math.max(40, dur || 0);
+    stopTimer();
+    target = to;
+
+    if (Math.abs(audio.volume - to) < 0.004) { apply(to); return; }
+
+    var t0 = now();
+    /* 每 40ms 吃掉剩余差距的 k，dur 结束时约走完 98% */
+    var k = 1 - Math.pow(0.02, 40 / dur);
+    if (shape === 'out') k = Math.min(1, 40 / dur);      /* 淡出走等速，尾巴更干净 */
+
+    timer = setInterval(function () {
+      var left = target - audio.volume;
+      if (Math.abs(left) < 0.005 || now() - t0 > dur + 500) {
+        apply(target);
+        stopTimer();
+        return;
       }
-      return;
-    }
-    /* 回退：直接赋值 + rAF 渐变 */
-    if (!rampMs) { audio.volume = v; return; }
-    cancelAnimationFrame(raf);
-    var from = audio.volume, t0 = now();
-    function step() {
-      var p = Math.min(1, (now() - t0) / rampMs);
-      var e = curve === 'out' ? p : (1 - Math.pow(1 - p, 3));
-      audio.volume = Math.max(0, Math.min(1, from + (v - from) * e));
-      if (p < 1) raf = requestAnimationFrame(step);
-    }
-    raf = requestAnimationFrame(step);
+      apply(audio.volume + left * k);
+    }, 40);
   }
 
   function readSettings() {
@@ -90,32 +70,28 @@ var Fade = (function () {
   /* ---------- 包络 ---------- */
   function fadeIn(quick) {
     readSettings();
-    ensureGraph();
-    if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
     fadingOutAtEnd = false;
-
-    if (!on) { setVolume(base, 0); return; }
+    if (!on) { stopTimer(); apply(base); return; }
 
     var dur = quick ? Math.min(260, ms) : ms;
-    if (useGain && gain) gain.gain.value = 0;     /* 新的一首从静音起 */
-    else if (!quick) audio.volume = 0;
-    setVolume(base, dur);
+    apply(0);
+    ramp(base, dur, 'in');
   }
 
   function fadeOutPause(cb) {
     readSettings();
-    if (!on) { setVolume(base, 0); cb && cb(); return; }
+    if (!on) { stopTimer(); apply(base); cb && cb(); return; }
     var d = Math.min(220, ms);
-    setVolume(0, d, 'out');
-    setTimeout(function () { cb && cb(); }, d + 10);
+    ramp(0, d, 'out');
+    setTimeout(function () { cb && cb(); }, d + 15);
   }
 
   function fadeOutThen(dur, done) {
     readSettings();
     if (!on) { done && done(); return; }
     var d = dur || Math.min(ms, 1500);
-    setVolume(0, d, 'out');
-    setTimeout(function () { done && done(); }, d + 10);
+    ramp(0, d, 'out');
+    setTimeout(function () { done && done(); }, d + 15);
   }
 
   /* 每帧调用：临近结尾自动淡出（只做一次） */
@@ -124,7 +100,7 @@ var Fade = (function () {
     if (!(remain > 0) || audio.paused) return;
     if (remain <= ms / 1000) {
       fadingOutAtEnd = true;
-      setVolume(0, Math.max(80, remain * 1000), 'out');
+      ramp(0, Math.max(120, remain * 1000), 'out');
     }
   }
 
@@ -192,9 +168,8 @@ var Fade = (function () {
     readSettings: readSettings,
     isOn: function () { return on; },
     baseVolume: function () { return base; },
-    usingGain: function () { return useGain; },
-    gainValue: function () { return useGain && gain ? gain.gain.value : audio.volume; },
-    setVolumeNow: function () { readSettings(); setVolume(base, 0); }
+    usingGain: function () { return false; },
+    setVolumeNow: function () { readSettings(); stopTimer(); apply(base); }
   };
 })();
 
