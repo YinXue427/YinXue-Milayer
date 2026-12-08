@@ -92,11 +92,13 @@ function openMySubView(type) {
   const appBox = document.querySelector('.app');
   if (appBox && appBox.scrollTop) appBox.scrollTop = 0;
   sub.classList.add('on');
+  document.body.classList.add('subview-open');
 }
 
 function closeMySubView() {
   const sub = $('mySubView');
   if (sub) sub.classList.remove('on');
+  document.body.classList.remove('subview-open');
 }
 
 navTabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(i)));
