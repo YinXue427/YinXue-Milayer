@@ -1069,8 +1069,7 @@
     transition: opacity .24s ease, transform .46s cubic-bezier(.22,1,.36,1), visibility .24s linear;
     will-change: opacity, transform;
   }
-  /* 有迷你播放器时，底部让出它的高度（72 + 24 底距 + 20 间距） */
-  .my-subview.has-mini { padding-bottom: calc(72px + 24px + 20px); }
+  /* 二级页不再给迷你播放器让位（内容自己滚到底就行） */
   /* 复刻主页 .bg-layer：同一张封面、同样的模糊与饱和度、同样的 0.6 透明度 */
   /* 不再自己画一层背景：/去掉独立渲染，避免和主页出现两套不同的模糊/遮罩 */
   .my-subview::before,
@@ -1424,7 +1423,6 @@
     .nav-right .btn { padding: 9px 12px; font-size: 13px; }
     #navLoginBtn { display: none; }
     .my-subview { padding: 0 16px 28px; }
-    .my-subview.has-mini { padding-bottom: calc(72px + 20px + 24px); }
     .my-subview-head { height: 64px; gap: 12px; }
     .my-subview-title { font-size: 19px; }
     .subview-back { width: 36px; height: 36px; }

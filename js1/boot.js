@@ -2,13 +2,13 @@
    启动初始化
    ============================================================ */
 
-var greetingTexts = [
-  "准备接受音符的包裹了吗？", "今天想听点什么？", "戴上耳机，世界与你无关。",
-  "让旋律治愈你的疲惫。", "音乐是灵魂的避风港。", "遇见一首好歌，就像遇见一个老朋友。",
-  "开启你的专属听觉漫游。", "愿音乐与你同在。"
-];
+/* 主页那行大字：先用本地克制文案占位，再异步换成当天的音乐句子（见 home-quote.js） */
 var mainLineEl = $('mainLine');
-if (mainLineEl) mainLineEl.textContent = greetingTexts[Math.floor(Math.random() * greetingTexts.length)];
+if (mainLineEl) {
+  if (window.HomeQuote) mainLineEl.textContent = HomeQuote.localPick();
+  else mainLineEl.textContent = '把今天调成你喜欢的音量。';
+  if (window.HomeQuote) { try { HomeQuote.load(mainLineEl); } catch (e) {} }
+}
 
 audio.volume = 0.8;
 /* 恢复登录态与喜欢列表 */
