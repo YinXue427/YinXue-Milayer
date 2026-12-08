@@ -4,11 +4,12 @@
 
 var $ = id => document.getElementById(id);
 var audio = $('audio');
-var APP_VERSION = '2.51-1208';
+var APP_VERSION = '2.52-1208';
 var DEFAULT_API_BASE = 'https://api.replow.org';
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';
 
+var playMode = 'replace';   /* replace 替换队列（默认） / insert 插播下一首 */
 var songs = [], cur = -1, mode = 'loop', targetSongId = null, dragging = false, lyricIdx = -1, uid = 0;
 var currentGlobalOffset = 0;
 var currentTabIndex = 0;

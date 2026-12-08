@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0c'/%3E%3Cpath d='M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=266">
+  <link rel="stylesheet" href="css/main.css?v=269">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
   /* 首次启动开场动画：内联，保证首帧就是黑场，不等外部 CSS */
@@ -244,6 +244,12 @@ try {
 
               <div class="section-title">播放</div>
               <div class="setting-group">
+                <div class="setting-row"><label>点歌加入方式</label></div>
+                <div class="qm-tabs" id="queueModeTabs">
+                  <button class="qm-tab active" data-qmode="replace">替换队列</button>
+                  <button class="qm-tab" data-qmode="insert">插播下一首</button>
+                </div>
+                <div class="setting-hint">替换队列：点歌=接上整张列表。插播下一首：只塞一首到当前歌曲之后，播完自动回原列表（像 Apple Music 的「接下来播放」）。</div>
                 <div class="setting-row"><label>启动时自动播放</label>
                   <label class="switch"><input type="checkbox" id="toggleAutoplay"><span class="slider-sw"></span></label>
                 </div>
@@ -356,7 +362,7 @@ try {
         <div class="about-content">
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
-          <div class="about-version" id="aboutVersion">v2.51-1208</div>
+          <div class="about-version" id="aboutVersion">v2.52-1208</div>
           <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
           <div class="about-actions">
             <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
@@ -828,6 +834,9 @@ try {
     <div class="p-top">
       <button class="icon-btn" id="backBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div style="display:flex;gap:8px">
+        <button class="icon-btn" id="songInfoBtn" title="歌曲信息">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><circle cx="12" cy="7.6" r="1" fill="currentColor" stroke="none"/></svg>
+        </button>
         <button class="icon-btn" id="queueBtn" title="播放队列">
           <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
         </button>
@@ -928,6 +937,19 @@ try {
     <div class="artist-modal-content" id="artistModalContent"></div>
   </div>
 
+  <!-- 歌曲详情 -->
+  <div class="song-info" id="songInfo">
+    <div class="si-card">
+      <div class="si-top">
+        <div class="si-title-static">歌曲信息</div>
+        <button class="si-close" id="songInfoClose" title="关闭" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="si-body" id="siBody"></div>
+    </div>
+  </div>
+
   <!-- 迷你条 -->
   <div class="mini" id="mini">
     <div class="mini-cover" id="miniCover"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
@@ -1003,6 +1025,7 @@ try {
 <script src="js1/hotkeys.js"></script>
 <script src="js1/onboarding.js"></script>
 <script src="js1/home-quote.js?v=2"></script>
+<script src="js1/song-info.js?v=2"></script>
 <script src="js1/boot.js?v=266"></script>
 
 </body>

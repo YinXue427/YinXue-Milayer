@@ -45,6 +45,9 @@ function loadSettings() {
     customBgUrl = Store.get('custom_bg', '');
     autoplayOn = Store.get('autoplay', false) === true;
     var apSw = $('toggleAutoplay'); if (apSw) apSw.checked = autoplayOn;
+    playMode = Store.get('play_mode', 'replace') === 'insert' ? 'insert' : 'replace';
+    var qmt = $('queueModeTabs');
+    if (qmt) qmt.querySelectorAll('[data-qmode]').forEach(function (b) { b.classList.toggle('active', b.dataset.qmode === playMode); });
     mediaLyricTitleOn = Store.get('media_lyric_title', true) !== false;
     var mlSw = $('toggleMediaLyric'); if (mlSw) mlSw.checked = mediaLyricTitleOn;
     var av = $('aboutVersion'); if (av && typeof APP_VERSION === 'string') av.textContent = 'v' + APP_VERSION;
@@ -75,6 +78,17 @@ document.querySelectorAll('#audioLevelGroup .audio-level-btn').forEach(btn => {
     });
     toast('音质已切换为「' + (AUDIO_LEVELS.find(l => l.key === audioLevel) || {}).label + '」');
   });
+});
+
+/* 队列模式：替换队列 / 插播下一首 */
+var qmtEl = $('queueModeTabs');
+if (qmtEl) qmtEl.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-qmode]');
+  if (!btn) return;
+  playMode = btn.dataset.qmode === 'insert' ? 'insert' : 'replace';
+  Store.set('play_mode', playMode);
+  qmtEl.querySelectorAll('[data-qmode]').forEach(function (b) { b.classList.toggle('active', b.dataset.qmode === playMode); });
+  toast(playMode === 'insert' ? '点歌将插播到当前歌曲之后' : '点歌将替换整个播放队列');
 });
 
 $('apiBaseInput').addEventListener('change', (e) => {

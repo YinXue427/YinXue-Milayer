@@ -121,6 +121,17 @@ function step(dir){
 function onEnded(){
   if(mode==='one'){ audio.currentTime=0; audio.play().catch(()=>{}); return; }
   if(!songs.length) return;
+  /* 插播进来的歌：播完就摘掉，顺位回到原来的下一首（不参与随机） */
+  if (songs[cur] && songs[cur]._insert) {
+    songs.splice(cur, 1);
+    if (!songs.length) { cur = -1; updateNowPlaying(); renderQueue(); syncPlayIcon(); refreshAllGrids(); Store.savePlaylist(); return; }
+    var n = cur >= songs.length ? 0 : cur;
+    cur = -1;
+    renderQueue();
+    playSong(n, false);
+    Store.savePlaylist();
+    return;
+  }
   if(mode==='shuffle'){ step(1); return; }
   playSong(cur===songs.length-1?0:cur+1,false);
 }

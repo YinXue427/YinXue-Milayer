@@ -293,6 +293,17 @@ $('searchSlider').addEventListener('click', e => {
   } else if (item.source === 'playlist' || item.source === 'album') {
     loadDetailView(item);
   } else if (item.source === 'netease' || item.source === 'local') {
+    /* 插播模式：只塞到当前歌曲后面，播完回原列表（Apple Music 的 Play Next） */
+    if (playMode === 'insert' && cur >= 0 && songs.length && songs[cur]) {
+      const s = Object.assign({}, item, { _insert: true, loading: false });
+      songs.splice(cur + 1, 0, s);
+      renderQueue();
+      playSong(cur + 1, true);
+      if ($('queueMask').classList.contains('on')) renderQueue();
+      Store.savePlaylist();
+      toast('已插播：' + s.name);
+      return;
+    }
     const songList = searchResults.song;
     const playIdx = songList.findIndex(x => x.nid === item.nid && x.source === item.source);
     if (playIdx !== -1) {
