@@ -52,11 +52,11 @@ audio.addEventListener('error', () => {
 });
 
 /* ============================================================
-   播放页沉浸模式：鼠标/触摸静止 2.8s 自动收起顶部菜单，
+   播放页沉浸模式：鼠标/触摸静止 5s 自动收起顶部菜单，
    移动鼠标、触摸、滚轮或按键立即恢复
    ============================================================ */
 var _immTimer = null;
-var IMMERSIVE_DELAY = 2800;
+var IMMERSIVE_DELAY = 5000;
 
 function immersiveClearTimer() {
   if (_immTimer) { clearTimeout(_immTimer); _immTimer = null; }

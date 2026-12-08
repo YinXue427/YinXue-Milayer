@@ -2,7 +2,20 @@
    视图切换 / 底部导航
    ============================================================ */
 
+/* 转场期间挂 body.ui-moving：暂停全屏毛玻璃，转场结束自动摘掉
+   （多次调用只保留最后一次的计时，避免提前恢复造成二次卡顿） */
+var _movingTimer = null;
+function markMoving(ms) {
+  document.body.classList.add('ui-moving');
+  if (_movingTimer) clearTimeout(_movingTimer);
+  _movingTimer = setTimeout(function () {
+    document.body.classList.remove('ui-moving');
+    _movingTimer = null;
+  }, ms || 460);
+}
+
 function setView(name) {
+  markMoving(500);
   if (name === 'player' || name === 'detail' || name === 'artist') {
     if (libView.classList.contains('on')) prevView = 'lib';
     else if (detailView.classList.contains('on')) prevView = 'detail';
@@ -47,6 +60,7 @@ var tabSlider = $('tabSlider');
 var navIndicator = $('navIndicator');
 
 function switchTab(index) {
+  markMoving(460);
   // 从歌单详情 / 歌手页切 tab：直接回到 tab 首页，不保留上次打开的详情
   if (detailView.classList.contains('on') || artistView.classList.contains('on')) setView('lib');
   // 设置 / 关于子页同理，切 tab 视为离开

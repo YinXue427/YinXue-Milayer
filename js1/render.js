@@ -37,6 +37,7 @@ function renderCards(container, list, isDetail) {
     
     if (item.cover) {
       const img = document.createElement('img');
+      img.loading = 'lazy'; img.decoding = 'async';
       img.src = item.cover; img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover'; img.referrerPolicy = 'no-referrer';
       img.onerror = () => { img.remove(); coverEl.innerHTML = fallbackHtml; };
       coverEl.appendChild(img);
