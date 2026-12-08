@@ -19,7 +19,8 @@ var Store = {
     }));
     const curSong = (cur >= 0 && songs[cur]) ? songs[cur] : null;
     const curNid = (curSong && curSong.source === 'netease') ? curSong.nid : null;
-    this.set('playlist', { songs: neteaseSongs, curNid, mode, volume: audio.volume });
+    var vol = (window.Fade && Fade.baseVolume) ? Fade.baseVolume() : audio.volume;
+    this.set('playlist', { songs: neteaseSongs, curNid, mode, volume: vol });
   },
   restorePlaylist() {
     const data = this.get('playlist', null);
@@ -28,7 +29,10 @@ var Store = {
     cur = data.curNid ? songs.findIndex(s => s.nid === data.curNid) : -1;
     if (cur >= 0 && !songs[cur]) cur = -1;
     mode = data.mode || 'loop';
-    if (data.volume != null) { audio.volume = data.volume; }
+    if (data.volume != null && data.volume > 0.02) {
+      Store.set('volume', data.volume);
+      audio.volume = (window.Fade && Fade.usingGain && Fade.usingGain()) ? 1 : data.volume;
+    }
     return cur >= 0;
   }
 };

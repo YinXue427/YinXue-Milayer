@@ -51,9 +51,23 @@ async function playSong(i, openUI) {
     if (sameSong) seekWhenReady(_launchResume.pos);
     _launchResume = null;
   }
+  _advancing = false;
   audio.play().catch(()=>{});
-  updateNowPlaying(); refreshAllGrids();
+  if (window.Fade) { Fade.in(); Fade.preloadNext(); }
+  updateNowPlaying();
+  /* 重绘所有卡片网格要几十毫秒，放到切歌后的空闲帧里做：
+     否则会卡住淡入的 rAF，开头出现一段"没声音"的空档 */
+  scheduleGridRefresh();
   Store.savePlaylist();
+}
+
+var _gridRefreshTimer = null;
+function scheduleGridRefresh() {
+  if (_gridRefreshTimer) clearTimeout(_gridRefreshTimer);
+  _gridRefreshTimer = setTimeout(function () {
+    _gridRefreshTimer = null;
+    refreshAllGrids();
+  }, 90);
 }
 
 function updateNowPlaying(){
@@ -93,7 +107,13 @@ function syncPlayIcon(){
 function togglePlay(){
   if(cur < 0){ if(songs.length) playSong(0,false); return; }
   if(!audio.src){ playSong(cur,false); return; }
-  audio.paused ? audio.play().catch(()=>{}) : audio.pause();
+  if (audio.paused) {
+    audio.play().catch(()=>{});
+    if (window.Fade) Fade.in(true);      /* 恢复播放：快速淡入 */
+  } else {
+    if (window.Fade) Fade.outPause(function () { audio.pause(); });
+    else audio.pause();
+  }
 }
 
 function step(dir){
@@ -118,8 +138,41 @@ function step(dir){
   playSong(n,false);
 }
 
+/* ============================================================
+   每帧盯一次剩余时间：
+   - 驱动尾端淡出（比 timeupdate 的 4Hz 准得多）
+   - 在剩最后 ~40ms 就先切下一首，把 "ended → 载入新源" 的静音缝压到最小
+   ============================================================ */
+var _endWatch = null;
+var _advancing = false;
+
+function stopEndWatch() {
+  if (_endWatch) { cancelAnimationFrame(_endWatch); _endWatch = null; }
+}
+
+function startEndWatch() {
+  stopEndWatch();
+  _advancing = false;
+  function loop() {
+    if (!audio.paused && audio.duration) {
+      var remain = audio.duration - audio.currentTime;
+      if (window.Fade) Fade.tick(remain);
+      if (remain <= 0.045 && !_advancing) { _advancing = true; onEnded(); return; }
+    }
+    _endWatch = requestAnimationFrame(loop);
+  }
+  _endWatch = requestAnimationFrame(loop);
+}
+
+audio.addEventListener('play', startEndWatch);
+audio.addEventListener('ended', function () { _advancing = false; stopEndWatch(); });
+
 function onEnded(){
-  if(mode==='one'){ audio.currentTime=0; audio.play().catch(()=>{}); return; }
+  if(mode==='one'){
+    audio.currentTime=0; audio.play().catch(()=>{});
+    if (window.Fade) Fade.in(true);
+    return;
+  }
   if(!songs.length) return;
   /* 插播进来的歌：播完就摘掉，顺位回到原来的下一首（不参与随机） */
   if (songs[cur] && songs[cur]._insert) {
@@ -141,6 +194,7 @@ function updateProgress(){
   if(!dragging){ barFill.style.width=(p*100)+'%'; barDot.style.left=(p*100)+'%'; }
   $('curTime').textContent = fmt(t);
   $('durTime').textContent = d ? fmt(d) : '0:00';
+  if (window.Fade && d && !audio.paused) Fade.tick(d - t);
   savePlayProgress();
 }
 
