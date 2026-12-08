@@ -250,16 +250,12 @@ try {
                   <button class="qm-tab" data-qmode="insert">插播下一首</button>
                 </div>
                 <div class="setting-hint">替换队列：点歌=接上整张列表。插播下一首：只塞一首到当前歌曲之后，播完自动回原列表（像 Apple Music 的「接下来播放」）。</div>
-                <div class="setting-row" style="margin-top:14px"><label>淡入淡出</label>
+                <div class="setting-row" style="margin-top:14px"><label>交叉淡化</label>
                   <label class="switch"><input type="checkbox" id="toggleFade" checked><span class="slider-sw"></span></label>
                 </div>
-                <div class="setting-hint">开播淡入、歌尾淡出、暂停也轻轻淡出，切歌不再"砰"一下。</div>
-                <div class="setting-row"><label>淡入淡出时长</label><span class="val-display" id="valFade">1.2s</span></div>
-                <input type="range" class="setting-slider" id="sliderFade" min="0.3" max="4" step="0.1" value="1.2">
-                <div class="setting-row" style="margin-top:14px"><label>无缝衔接</label>
-                  <label class="switch"><input type="checkbox" id="toggleGapless" checked><span class="slider-sw"></span></label>
-                </div>
-                <div class="setting-hint">提前把下一首的地址取回来、并在后台预热缓冲，歌尾淡出结束就接上，中间不留空等接口的空档。</div>
+                <div class="setting-hint">当前歌曲最后几秒慢慢减弱，下一首同时慢慢加强，两首叠在一起过。设为 0 秒即关闭。开启后会提前后台预载下一首。</div>
+                <div class="setting-row"><label>交叉时长</label><span class="val-display" id="valFade">3.0s</span></div>
+                <input type="range" class="setting-slider" id="sliderFade" min="0" max="12" step="0.5" value="3">
                 <div class="setting-row"><label>启动时自动播放</label>
                   <label class="switch"><input type="checkbox" id="toggleAutoplay"><span class="slider-sw"></span></label>
                 </div>
@@ -372,7 +368,7 @@ try {
         <div class="about-content">
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
-          <div class="about-version" id="aboutVersion">v2.56-1208</div>
+          <div class="about-version" id="aboutVersion">v2.57-1208</div>
           <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
           <div class="about-actions">
             <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
@@ -1021,8 +1017,8 @@ try {
 <script src="js1/home.js"></script>
 <script src="js1/artist-detail.js"></script>
 <script src="js1/favorites.js"></script>
-<script src="js1/player.js?v=4"></script>
-<script src="js1/fade.js?v=10"></script>
+<script src="js1/player.js?v=6"></script>
+<script src="js1/fade.js?v=11"></script>
 <script src="js1/lyrics-sync.js"></script>
   <script src="js1/amll.js"></script>
   <script src="js1/lyrics-engine.js?v=251"></script>

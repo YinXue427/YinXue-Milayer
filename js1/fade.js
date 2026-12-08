@@ -1,113 +1,71 @@
 /* ============================================================
-   淡入淡出 / 无缝衔接
-   - fade_on：开播淡入、歌尾淡出、暂停轻淡出（都是音量包络）
-   - gapless：提前取好下一首地址，并用隐藏 <audio> 预热缓冲；
-              歌尾淡完立刻接上，不再等接口 / 等首字节
-   - 音量包络直接改 audio.volume，用 40ms 定时器做「指数逼近」：
-     每步都向目标靠一段比例，被主线程卡住只会少走几步，
-     不会出现「时间到了就一把跳到目标」的突跳。
-     （不用 Web Audio 的 MediaElementSource：跨域音源接进去
-      在部分环境下会直接变成静音，宁可要听感稳的阶梯。）
+   交叉淡化（crossfade）/ 无缝衔接
+   - 当前歌曲最后 N 秒渐弱，同时下一首从 0 渐强，两首叠在一起过
+   - 0 秒 = 关闭交叉（退化成尾端轻淡出）
+   - 实现：主 <audio> 照常播到尾，另起一个隐藏 <audio id="preAudio">
+     提前缓冲下一首；交叉开始时它从 0 开始播并渐强
+   - 交接：主元素换源并 seek 到副元素当前位置，两路同时把音量互补推完，
+     同一段音频两路同相位相加，总响度恒定，不会有"砰"也不会有空档
    ============================================================ */
 
 var Fade = (function () {
   var on = true;
-  var ms = 1200;
-  var gapless = true;
+  var xf = 3;              /* 交叉淡化秒数，0 = 关闭 */
   var base = 0.8;
 
   var timer = 0;
-  var target = 0;
-  var fadingOutAtEnd = false;
+  var crossing = null;      /* { i, t0, dur } */
 
   var preAudio = null;
   var preKey = null;
 
   function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
-
   function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
+  function apply(v) { try { audio.volume = Math.max(0, Math.min(1, v)); } catch (e) {} }
 
-  function apply(v) {
-    v = Math.max(0, Math.min(1, v));
-    try { audio.volume = v; } catch (e) {}
-  }
-
-  /* shape: 'in'（ease-out，起步快收尾稳） / 'out'（等速） */
-  function ramp(to, dur, shape) {
-    to = Math.max(0, Math.min(1, to));
-    dur = Math.max(40, dur || 0);
-    stopTimer();
-    target = to;
-
-    if (Math.abs(audio.volume - to) < 0.004) { apply(to); return; }
-
-    var t0 = now();
-    /* 每 40ms 吃掉剩余差距的 k，dur 结束时约走完 98% */
-    var k = 1 - Math.pow(0.02, 40 / dur);
-    if (shape === 'out') k = Math.min(1, 40 / dur);      /* 淡出走等速，尾巴更干净 */
-
-    timer = setInterval(function () {
-      var left = target - audio.volume;
-      if (Math.abs(left) < 0.005 || now() - t0 > dur + 500) {
-        apply(target);
-        stopTimer();
-        return;
-      }
-      apply(audio.volume + left * k);
+  function rampEl(el, to, ms, cb) {
+    var from = el.volume, t0 = now();
+    var iv = setInterval(function () {
+      var p = Math.min(1, (now() - t0) / ms);
+      try { el.volume = from + (to - from) * p; } catch (e) {}
+      if (p >= 1) { clearInterval(iv); try { el.volume = to; } catch (e) {} cb && cb(); }
     }, 40);
   }
 
   function readSettings() {
     on = Store.get('fade_on', true) !== false;
-    ms = Number(Store.get('fade_ms', 1200)) || 1200;
-    if (ms < 300) ms = 300;
-    if (ms > 4000) ms = 4000;
-    gapless = Store.get('gapless', true) !== false;
+    var ms = Number(Store.get('fade_ms', 3000));
+    if (!isFinite(ms) || ms < 0) ms = 3000;
+    if (ms > 12000) ms = 12000;
+    xf = Math.round(ms / 100) / 10;
     base = Number(Store.get('volume', 0.8));
-    if (!(base >= 0.02)) base = 0.8;   /* 旧版淡出会把 0 存进去，这里兜底 */
+    if (!(base >= 0.02)) base = 0.8;
   }
 
-  /* ---------- 包络 ---------- */
+  /* ---------- 开播淡入（手动切歌 / 恢复播放用） ---------- */
   function fadeIn(quick) {
     readSettings();
-    fadingOutAtEnd = false;
+    cancelCross();
     if (!on) { stopTimer(); apply(base); return; }
-
-    var dur = quick ? Math.min(260, ms) : ms;
+    var dur = quick ? 220 : 320;
     apply(0);
-    ramp(base, dur, 'in');
+    rampEl(audio, base, dur);
   }
 
   function fadeOutPause(cb) {
     readSettings();
+    cancelCross();
     if (!on) { stopTimer(); apply(base); cb && cb(); return; }
-    var d = Math.min(220, ms);
-    ramp(0, d, 'out');
-    setTimeout(function () { cb && cb(); }, d + 15);
+    var d = Math.min(220, 800);
+    rampEl(audio, 0, d, cb);
   }
 
-  function fadeOutThen(dur, done) {
-    readSettings();
-    if (!on) { done && done(); return; }
-    var d = dur || Math.min(ms, 1500);
-    ramp(0, d, 'out');
-    setTimeout(function () { done && done(); }, d + 15);
-  }
-
-  /* 每帧调用：临近结尾自动淡出（只做一次） */
-  function tick(remain) {
-    if (!on || fadingOutAtEnd) return;
-    if (!(remain > 0) || audio.paused) return;
-    if (remain <= ms / 1000) {
-      fadingOutAtEnd = true;
-      ramp(0, Math.max(120, remain * 1000), 'out');
-    }
-  }
-
-  /* ---------- 无缝衔接：预取下一首 ---------- */
+  /* ---------- 下一首是谁 ---------- */
   function nextIndex() {
-    if (!songs.length || cur < 0) return -1;
-    if (mode === 'shuffle') {
+    if (typeof songs === 'undefined' || !songs.length || cur < 0) return -1;
+    if (typeof mode !== 'undefined' && mode === 'one') return -1;
+    if (songs[cur] && songs[cur]._insert) return -1;     /* 插播曲不做交叉，保持原逻辑 */
+    if (typeof mode !== 'undefined' && mode === 'shuffle') {
       if (songs.length < 2) return -1;
       var n, guard = 0;
       do { n = Math.floor(Math.random() * songs.length); guard++; } while (n === cur && guard < 30);
@@ -116,15 +74,21 @@ var Fade = (function () {
     return cur === songs.length - 1 ? 0 : cur + 1;
   }
 
+  /* ---------- 预热下一首 ---------- */
+  function ensurePre() {
+    if (preAudio) return preAudio;
+    preAudio = document.createElement('audio');
+    preAudio.preload = 'auto';
+    preAudio.muted = true;
+    preAudio.volume = 0;
+    preAudio.style.display = 'none';
+    preAudio.id = 'preAudio';
+    document.body.appendChild(preAudio);
+    return preAudio;
+  }
+
   function warm(s) {
-    if (!preAudio) {
-      preAudio = document.createElement('audio');
-      preAudio.preload = 'auto';
-      preAudio.muted = true;
-      preAudio.style.display = 'none';
-      preAudio.id = 'preAudio';
-      document.body.appendChild(preAudio);
-    }
+    ensurePre();
     var key = String(s.nid != null ? s.nid : s.id) + '|' + s.url;
     if (preKey === key) return;
     preKey = key;
@@ -133,7 +97,6 @@ var Fade = (function () {
 
   function preloadNext() {
     readSettings();
-    if (!gapless) return;
     var i = nextIndex();
     if (i < 0) return;
     var s = songs[i];
@@ -159,60 +122,187 @@ var Fade = (function () {
     if (s.url) warm(s);
   }
 
+  /* ---------- 交叉开始 ---------- */
+  function startCross(remain) {
+    readSettings();
+    var i = nextIndex();
+    if (i < 0) return false;
+    var s = songs[i];
+    if (!s || !s.url) { preloadNext(); fallbackEndFade(remain); return false; }
+
+    var key = String(s.nid != null ? s.nid : s.id) + '|' + s.url;
+    if (!preAudio || preKey !== key || preAudio.readyState < 2) {
+      preloadNext();
+      fallbackEndFade(remain);
+      return false;
+    }
+
+    try {
+      preAudio.pause();
+      preAudio.currentTime = 0;
+      preAudio.muted = false;
+      preAudio.volume = 0;
+      var pr = preAudio.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) { fallbackEndFade(remain); return false; }
+
+    crossing = { i: i, t0: now(), dur: Math.max(500, xf * 1000) };
+    stopTimer();
+    timer = setInterval(function () {
+      if (!crossing) { stopTimer(); return; }
+      var p = Math.min(1, (now() - crossing.t0) / crossing.dur);
+      apply(base * (1 - p));
+      try { preAudio.volume = base * p; } catch (e) {}
+      if (p >= 1) stopTimer();
+    }, 40);
+    return true;
+  }
+
+  /* 预热没就绪时的兜底：尾巴轻淡出 */
+  function fallbackEndFade(remain) {
+    if (!on) return;
+    var d = Math.max(150, Math.min(remain * 1000, 700));
+    stopTimer();
+    rampEl(audio, 0, d);
+  }
+
+  function tick(remain) {
+    if (!on || xf <= 0 || crossing) return;
+    if (!(remain > 0) || audio.paused) return;
+    if (remain <= xf) startCross(remain);
+  }
+
+  /* ---------- 交接 ---------- */
+  function handover() {
+    if (!crossing) return false;
+    var i = crossing.i;
+    var at = preAudio ? (preAudio.currentTime || 0) : 0;
+    crossing = null;
+    stopTimer();
+
+    if (mode === 'shuffle' && typeof playHistory !== 'undefined') {
+      playHistory.push(cur);
+      if (playHistory.length > 100) playHistory.shift();
+    }
+
+    playSong(i, false, at, true);      /* 换源并 seek 到副元素位置，自己管音量 */
+
+    var done = false;
+    function go() {
+      if (done) return; done = true;
+      audio.removeEventListener('playing', go);
+      if (preAudio && !preAudio.paused) {
+        try {
+          if (Math.abs((audio.currentTime || 0) - preAudio.currentTime) > 0.2) audio.currentTime = preAudio.currentTime;
+        } catch (e) {}
+        /* 两路互补推：主元素 0→base，副元素 base→0，同段音频同相位相加，总响度不变 */
+        audio.volume = 0;
+        rampEl(audio, base, 360);
+        rampEl(preAudio, 0, 360, function () {
+          try { preAudio.pause(); preAudio.muted = true; } catch (e) {}
+        });
+      } else {
+        audio.volume = base;
+      }
+      setTimeout(function () { preloadNext(); }, 500);
+    }
+    audio.addEventListener('playing', go);
+    setTimeout(function () {
+      if (done) return;
+      done = true;
+      audio.removeEventListener('playing', go);
+      if (preAudio && !preAudio.paused) { try { preAudio.pause(); preAudio.muted = true; } catch (e) {} }
+      audio.volume = base;
+      preloadNext();
+    }, 2600);
+    return true;
+  }
+
+  function cancelCross() {
+    crossing = null;
+    stopTimer();
+    if (preAudio) {
+      try { preAudio.pause(); preAudio.muted = true; preAudio.volume = 0; } catch (e) {}
+    }
+  }
+
+  /* ---------- 开关 UI 用 ---------- */
+  function setCrossEnabled(v) {
+    readSettings();
+    if (v) { apply(base); preloadNext(); }
+    else { cancelCross(); apply(base); }
+  }
+
   return {
     in: fadeIn,
     outPause: fadeOutPause,
-    outThen: fadeOutThen,
     tick: tick,
+    handover: handover,
+    isCrossing: function () { return !!crossing; },
+    cancelCross: cancelCross,
     preloadNext: preloadNext,
     readSettings: readSettings,
-    isOn: function () { return on; },
+    crossSeconds: function () { readSettings(); return xf; },
     baseVolume: function () { return base; },
     usingGain: function () { return false; },
-    setVolumeNow: function () { readSettings(); stopTimer(); apply(base); }
+    setVolumeNow: function () { readSettings(); cancelCross(); apply(base); }
   };
 })();
 
-/* 设置面板：开关 / 时长 */
+/* 设置面板 */
 (function () {
+  function secOf() {
+    var ms = Number(Store.get('fade_ms', 3000));
+    if (!isFinite(ms) || ms < 0) ms = 3000;
+    if (ms > 12000) ms = 12000;
+    return Math.round(ms / 100) / 10;
+  }
+  function label(sec) { return sec <= 0 ? '关闭' : sec.toFixed(1) + 's'; }
+
   function syncUI() {
     var t = document.getElementById('toggleFade');
-    var g = document.getElementById('toggleGapless');
     var sl = document.getElementById('sliderFade');
     var out = document.getElementById('valFade');
-    var on = Store.get('fade_on', true) !== false;
-    var gapless = Store.get('gapless', true) !== false;
-    var ms = Number(Store.get('fade_ms', 1200)) || 1200;
-    var sec = Math.round(ms / 100) / 10;
-    if (t) t.checked = on;
-    if (g) g.checked = gapless;
+    var sec = secOf();
+    if (t) t.checked = Store.get('fade_on', true) !== false && sec > 0;
     if (sl) sl.value = sec;
-    if (out) out.textContent = sec.toFixed(1) + 's';
+    if (out) out.textContent = label(sec);
   }
   syncUI();
+  /* 每次打开设置页都重新读一遍存档，避免显示旧值 */
+  ['mySettingEntry', 'openSettingsPlayer'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', function () { setTimeout(syncUI, 60); });
+  });
 
   var t = document.getElementById('toggleFade');
   if (t) t.addEventListener('change', function () {
-    Store.set('fade_on', t.checked);
-    Fade.readSettings();
-    if (t.checked) Fade.in(true); else Fade.setVolumeNow();
-    toast(t.checked ? '已开启淡入淡出' : '已关闭淡入淡出');
-  });
-
-  var g = document.getElementById('toggleGapless');
-  if (g) g.addEventListener('change', function () {
-    Store.set('gapless', g.checked);
-    Fade.readSettings();
-    if (g.checked) Fade.preloadNext();
-    toast(g.checked ? '已开启无缝衔接（预加载下一首）' : '已关闭无缝衔接');
+    if (t.checked) {
+      var sec = secOf();
+      if (sec <= 0) { Store.set('fade_ms', 3000); sec = 3; }
+      Store.set('fade_on', true);
+      Fade.setVolumeNow();
+      Fade.readSettings();
+      setTimeout(function () { Fade.preloadNext(); }, 60);
+      toast('已开启交叉淡化（' + sec.toFixed(1) + 's）');
+    } else {
+      Store.set('fade_on', false);
+      Fade.setVolumeNow();
+      toast('已关闭交叉淡化');
+    }
+    syncUI();
   });
 
   var sl = document.getElementById('sliderFade');
   if (sl) sl.addEventListener('input', function () {
     var v = Math.round(parseFloat(sl.value) * 10) / 10;
     Store.set('fade_ms', Math.round(v * 1000));
+    Store.set('fade_on', v > 0);
     var out = document.getElementById('valFade');
-    if (out) out.textContent = v.toFixed(1) + 's';
+    if (out) out.textContent = label(v);
+    var t2 = document.getElementById('toggleFade');
+    if (t2) t2.checked = v > 0;
     Fade.readSettings();
+    if (v > 0) Fade.preloadNext();
   });
 })();

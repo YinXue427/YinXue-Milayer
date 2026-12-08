@@ -2,8 +2,9 @@
    播放核心 playSong
    ============================================================ */
 
-async function playSong(i, openUI) {
+async function playSong(i, openUI, startAt, noFade) {
   if (i < 0 || i >= songs.length) return;
+  if (!noFade && window.Fade) Fade.cancelCross();   /* 手动切歌：把交叉中的副元素收掉 */
   const song = songs[i];
   cur = i;
   
@@ -43,6 +44,7 @@ async function playSong(i, openUI) {
 
   if (cur !== i) return;
   audio.src = song.url;
+  if (startAt) seekWhenReady(startAt);
   /* 启动后的第一首歌：若命中上次进度，等元数据就绪先定位再播 */
   if (_launchResume) {
     var sameSong = (song.nid != null && _launchResume.nid != null)
@@ -53,7 +55,7 @@ async function playSong(i, openUI) {
   }
   _advancing = false;
   audio.play().catch(()=>{});
-  if (window.Fade) { Fade.in(); Fade.preloadNext(); }
+  if (window.Fade && !noFade) { Fade.in(); Fade.preloadNext(); }
   updateNowPlaying();
   /* 重绘所有卡片网格要几十毫秒，放到切歌后的空闲帧里做：
      否则会卡住淡入的 rAF，开头出现一段"没声音"的空档 */
@@ -168,6 +170,8 @@ audio.addEventListener('play', startEndWatch);
 audio.addEventListener('ended', function () { _advancing = false; stopEndWatch(); });
 
 function onEnded(){
+  /* 正在交叉淡化：由交接流程换源 + seek 到副元素位置，两路互补推完 */
+  if (window.Fade && Fade.isCrossing()) { Fade.handover(); return; }
   if(mode==='one'){
     audio.currentTime=0; audio.play().catch(()=>{});
     if (window.Fade) Fade.in(true);
