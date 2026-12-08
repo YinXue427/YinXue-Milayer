@@ -1082,7 +1082,7 @@
   .my-subview-body { opacity: 0; transform: translateX(40px); transition: opacity .34s ease, transform .56s cubic-bezier(.22,1,.36,1); }
   .my-subview.on .my-subview-head { opacity: 1; transform: none; transition-delay: .06s; }
   .my-subview.on .my-subview-body { opacity: 1; transform: none; transition-delay: .12s; }
-  .my-subview-head { flex: none; height: 80px; display: flex; align-items: center; justify-content: flex-start; gap: 14px; }
+  .my-subview-head { flex: none; height: 60px; display: flex; align-items: center; justify-content: flex-start; gap: 14px; }
   .my-subview-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1; }
   .subview-back {
     position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%;
@@ -1840,3 +1840,63 @@ body.subview-open .app > *:not(.bg-layer):not(#fluidBg):not(.bg-overlay):not(.my
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* ============================================================
+   开发者模式页面
+   ============================================================ */
+#mySubDev { overflow-y: auto; justify-content: flex-start; }
+#mySubDev .dev-wrap {
+  width: 100%; max-width: 760px; margin: 0 auto; padding: 2px 4px 56px;
+  animation: devIn .42s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes devIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#mySubDev .section-title:first-child { margin-top: 0; }
+#mySubDev .dev-textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 74px;
+  line-height: 1.55; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px; padding: 11px 13px; border-radius: 12px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  color: var(--text); outline: none; transition: border-color .22s ease, background .22s ease;
+}
+#mySubDev .dev-textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.09); }
+#mySubDev .dev-textarea[readonly] { color: rgba(255,255,255,.62); }
+#mySubDev .dev-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+#mySubDev .btn { transition: transform .2s cubic-bezier(.22,1,.36,1), background .22s ease, border-color .22s ease, color .22s ease; }
+#mySubDev .btn:active { transform: scale(.97); }
+#mySubDev #devApiKind .audio-level-btn .al-label { font-size: 12px; }
+
+/* 开发者入口：和设置、关于一样的行，但加一点区分度 */
+.my-tool-row#myDevEntry { border-style: dashed; }
+.my-tool-row#myDevEntry .my-tool-icon { color: #9ad7ff; }
+
+/* ============================================================
+   动画统一打磨（v22）
+   —— 二级页入场：横向大位移改成小幅上浮 + 极轻缩放，更像系统面板
+   ============================================================ */
+.my-subview {
+  transition: opacity .26s ease, transform .42s cubic-bezier(.22,1,.36,1), visibility .26s linear;
+  transform: translate3d(0, 14px, 0) scale(.992);
+}
+.my-subview-head { transition: opacity .3s ease, transform .42s cubic-bezier(.22,1,.36,1); transform: translateY(8px); }
+.my-subview-body { transition: opacity .32s ease, transform .46s cubic-bezier(.22,1,.36,1); transform: translateY(12px); }
+.my-subview.on .my-subview-head { transform: none; }
+.my-subview.on .my-subview-body { transform: none; }
+
+/* 分段控件的高亮块：#e.g. 音质 / 接口类型 */
+.audio-level-btn { transition: background .26s ease, color .26s ease, transform .22s cubic-bezier(.22,1,.36,1), box-shadow .26s ease; }
+.audio-level-btn:active { transform: scale(.975); }
+.audio-level-btn.active { transition: background .26s cubic-bezier(.22,1,.36,1), color .26s ease, box-shadow .3s ease; }
+
+/* 开关滑块 */
+.slider-sw { transition: background .28s cubic-bezier(.22,1,.36,1); }
+.slider-sw:before { transition: transform .28s cubic-bezier(.22,1,.36,1), background .24s ease; }
+.switch input:active + .slider-sw:before { width: 20px; }
+/* 开发者页的版式节奏（复用了设置页的控件，但这里没有 .sidebar-scroll 的内边距） */
+#mySubDev .section-title { margin: 30px 0 12px; }
+#mySubDev .section-title:first-child { margin-top: 6px; }
+#mySubDev .setting-group { display: flex; flex-direction: column; gap: 9px; margin-bottom: 20px; }
+#mySubDev .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#mySubDev .setting-row label { font-size: 14px; font-weight: 650; color: var(--text); }
+#mySubDev .setting-hint { font-size: 12px; line-height: 1.6; color: rgba(255,255,255,.42); margin-top: 2px; }
+#mySubDev .setting-input { width: 100%; box-sizing: border-box; }
+#mySubDev .dev-textarea + .dev-actions { margin-top: 2px; }

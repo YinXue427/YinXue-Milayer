@@ -8,9 +8,27 @@ var API = {
   token() { return Store.get('wyy_api_token', '') || ''; },
   origin() { return Store.get('wyy_origin', '') || location.origin; },
 
+  /* 接口类型：auto 按地址判断；legacy / v2 由开发者模式手动指定 */
+  apiKind() { return Store.get('api_kind', 'auto') || 'auto'; },
+
   /* 仅新版 API（wyy.4z.ink）才需要自定义鉴权头；
      给旧版 API 加这些头会触发 CORS 预检并失败 */
-  isNewApi() { return /wyy\.4z\.ink/.test(API_BASE); },
+  isNewApi() {
+    const k = this.apiKind();
+    if (k === 'v2') return true;
+    if (k === 'legacy') return false;
+    return /wyy\.4z\.ink/.test(API_BASE);
+  },
+
+  /* 开发者模式里手填的额外请求头（JSON），解析失败就当没填 */
+  extraHeaders() {
+    try {
+      const raw = Store.get('api_headers', '') || '';
+      if (!raw.trim()) return {};
+      const o = JSON.parse(raw);
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    } catch (e) { return {}; }
+  },
 
   authHeaders() {
     if (!this.isNewApi()) return {};
@@ -24,8 +42,8 @@ var API = {
 
   fetch(url, options = {}) {
     let finalUrl = url;
-    // 旧的 cookie 方式（仅当 API 仍是 api.replow.org 时附加）
-    if (userCookie && /api\.replow\.org/.test(API_BASE)) {
+    // 旧版接口把 cookie 拼在 query 上；新版走鉴权头，不拼
+    if (userCookie && !this.isNewApi()) {
       const sep = finalUrl.includes('?') ? '&' : '?';
       finalUrl += `${sep}cookie=${encodeURIComponent(userCookie)}`;
     }
@@ -33,8 +51,8 @@ var API = {
     finalUrl += `${sep2}timestamp=${Date.now()}`;
 
     const opts = Object.assign({}, options);
-    const extra = this.authHeaders();
-    const merged = Object.assign({}, extra, options.headers || {});
+    /* 额外请求头（开发者模式）先铺底，鉴权头与调用方自带的头优先级更高 */
+    const merged = Object.assign({}, this.extraHeaders(), this.authHeaders(), options.headers || {});
     if (Object.keys(merged).length) opts.headers = merged;
     return fetch(finalUrl, opts);
   },

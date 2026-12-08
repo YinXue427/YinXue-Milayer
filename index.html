@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0c'/%3E%3Cpath d='M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=263">
+  <link rel="stylesheet" href="css/main.css?v=265">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
   /* 首次启动开场动画：内联，保证首帧就是黑场，不等外部 CSS */
@@ -356,13 +356,68 @@ try {
         <div class="about-content">
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
-          <div class="about-version" id="aboutVersion">v2.49-1208</div>
+          <div class="about-version" id="aboutVersion">v2.50-1208</div>
           <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
           <div class="about-actions">
             <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
             <a href="https://replow.org" target="_blank" rel="noopener" class="btn ghost about-link">赞助支持: replow.org</a>
           </div>
         </div>
+    </div>
+
+    <div class="my-subview-body" id="mySubDev" style="display:none;">
+      <div class="dev-wrap">
+        <div class="section-title">接口</div>
+        <div class="setting-group">
+          <div class="setting-row"><label>接口地址</label>
+            <button class="btn ghost tiny" id="devResetApi">恢复默认</button>
+          </div>
+          <input type="text" class="setting-input" id="devApiBase" placeholder="https://api.replow.org" spellcheck="false">
+          <div class="setting-hint">保存后立即生效，下一次请求就走新地址。</div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-row"><label>接口类型</label></div>
+          <div class="audio-level-group" id="devApiKind">
+            <button class="audio-level-btn active" data-kind="auto"><span class="al-label">自动</span></button>
+            <button class="audio-level-btn" data-kind="legacy"><span class="al-label">旧版 Cookie</span></button>
+            <button class="audio-level-btn" data-kind="v2"><span class="al-label">v2 鉴权头</span></button>
+          </div>
+          <div class="setting-hint">自动：按地址判断。旧版 Cookie：cookie 拼在 query 上。v2：走 X-API-Token / X-Registered-Origin 请求头。</div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-row"><label>额外请求头</label><span class="val-display" id="devHeadersState">未启用</span></div>
+          <textarea class="setting-input dev-textarea" id="devHeaders" rows="4" spellcheck="false" placeholder='{ "Referer": "https://music.163.com" }'></textarea>
+          <div class="dev-actions">
+            <button class="btn ghost tiny" id="devHeadersSave">保存请求头</button>
+            <button class="btn ghost tiny" id="devHeadersClear">清空</button>
+          </div>
+        </div>
+
+        <div class="section-title">Cookie</div>
+        <div class="setting-group">
+          <div class="setting-row"><label>使用 Cookie 登录</label><span class="val-display" id="devCookieState">未登录</span></div>
+          <textarea class="setting-input dev-textarea" id="devCookieInput" rows="3" spellcheck="false" placeholder="MUSIC_U=...; __csrf=..."></textarea>
+          <div class="dev-actions">
+            <button class="btn tiny" id="devCookieSave">保存并登录</button>
+            <button class="btn ghost tiny" id="devCookieClear">清除登录</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-row"><label>当前 Cookie</label>
+            <button class="btn ghost tiny" id="devCookieCopy">复制</button>
+          </div>
+          <textarea class="setting-input dev-textarea" id="devCookieShow" rows="3" readonly spellcheck="false"></textarea>
+          <div class="setting-hint">只在本机保存，不会上传到任何服务器。</div>
+        </div>
+
+        <div class="section-title">开发者模式</div>
+        <div class="setting-group">
+          <div class="setting-row"><label>保持开启</label>
+            <label class="switch"><input type="checkbox" id="devModeSwitch"><span class="slider-sw"></span></label>
+          </div>
+          <div class="setting-hint">关闭后「开发者」入口会隐藏；连续点击关于页的版本号 5 次可以重新打开。</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -644,6 +699,16 @@ try {
                 </span>
                 <span class="my-tool-arrow">›</span>
               </button>
+              <button class="my-tool-row sb-dev-row" id="myDevEntry" style="display:none;">
+                <span class="my-tool-icon">
+                  <svg viewBox="0 0 24 24"><path d="M9 7l-4 5 4 5"/><path d="M15 7l4 5-4 5"/><path d="M13.2 5.5l-2.4 13"/></svg>
+                </span>
+                <span class="my-tool-text">
+                  <span class="my-tool-label">开发者</span>
+                  <span class="my-tool-sub">接口 · 请求头 · Cookie</span>
+                </span>
+                <span class="my-tool-arrow">›</span>
+              </button>
               <button class="my-tool-row" id="myAboutEntry">
                 <span class="my-tool-icon">
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5.1"/><path d="M12 7.9h.01"/></svg>
@@ -911,6 +976,7 @@ try {
 <script src="js1/api.js"></script>
 <script src="js1/media-session.js"></script>
 <script src="js1/ui-views.js?v=261"></script>
+<script src="js1/dev-mode.js?v=262"></script>
 <script src="js1/settings.js"></script>
 <script src="js1/lyrics-parser.js"></script>
 <script src="js1/render.js"></script>

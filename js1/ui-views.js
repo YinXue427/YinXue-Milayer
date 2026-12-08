@@ -81,10 +81,12 @@ function openMySubView(type) {
   if (!sub) return;
   const settings = $('mySubSettings');
   const about = $('mySubAbout');
+  const dev = $('mySubDev');
   if (settings) settings.style.display = type === 'settings' ? '' : 'none';
   if (about) about.style.display = type === 'about' ? '' : 'none';
+  if (dev) dev.style.display = type === 'dev' ? '' : 'none';
   const title = $('mySubTitle');
-  if (title) title.textContent = type === 'about' ? '关于' : '设置';
+  if (title) title.textContent = type === 'about' ? '关于' : (type === 'dev' ? '开发者' : '设置');
   sub.querySelectorAll('.my-subview-body').forEach(b => { b.scrollTop = 0; });
   // 有迷你播放器时底部留出它的高度，避免内容被压住
   sub.classList.toggle('has-mini', !!($('mini') && $('mini').classList.contains('show')));
