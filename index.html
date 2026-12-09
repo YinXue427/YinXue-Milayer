@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>YinXue Milayer · 音乐播放器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0a0c'/%3E%3Cpath d='M40 68a8 8 0 1 1-8-8V30l36-8v38a8 8 0 1 1-8-8V36L40 42z' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/main.css?v=274">
+  <link rel="stylesheet" href="css/main.css?v=275">
   <link rel="stylesheet" href="css/amll.css?v=248">
   <style>
   /* 首次启动开场动画：内联，保证首帧就是黑场，不等外部 CSS */
@@ -88,10 +88,14 @@ try {
           <span>主页</span>
         </button>
         <button class="sb-nav-item" data-index="1">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M6.4 6.4a8 8 0 0 0 0 11.2"/><path d="M17.6 6.4a8 8 0 0 1 0 11.2"/><path d="M3.5 3.5a12 12 0 0 0 0 17"/><path d="M20.5 3.5a12 12 0 0 1 0 17"/></svg>
+          <span>随心听</span>
+        </button>
+        <button class="sb-nav-item" data-index="2">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M20.2 20.2l-4.3-4.3"/></svg>
           <span>搜索</span>
         </button>
-        <button class="sb-nav-item" data-index="2">
+        <button class="sb-nav-item" data-index="3">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c0-4 3.4-6 7.5-6s7.5 2 7.5 6"/></svg>
           <span>我的</span>
         </button>
@@ -368,7 +372,7 @@ try {
         <div class="about-content">
           <img src="https://i0.hdslb.com/bfs/face/90762b7ced599272975cdbdbc3822998680b3737.jpg@96w_96h_1c_1s_!web-avatar.webp" class="about-avatar" id="aboutAvatar" referrerpolicy="no-referrer" alt="Avatar">
           <h2 class="about-name">YinXue Milayer</h2>
-          <div class="about-version" id="aboutVersion">v2.58-1209</div>
+          <div class="about-version" id="aboutVersion">v2.59-1209</div>
           <p class="about-desc">一款视觉唯美、功能强大的本地 + 网易云音乐播放器</p>
           <div class="about-actions">
             <a href="http://yinxue.wuaze.com" target="_blank" class="btn ghost about-link">作者主页: yinxue.wuaze.com</a>
@@ -504,8 +508,9 @@ try {
       <div class="nav-center">
         <div class="nav-indicator" id="navIndicator"></div>
         <button class="nav-tab active" data-index="0">主页</button>
-        <button class="nav-tab" data-index="1">搜索</button>
-        <button class="nav-tab" data-index="2">我的</button>
+        <button class="nav-tab" data-index="1">随心听</button>
+        <button class="nav-tab" data-index="2">搜索</button>
+        <button class="nav-tab" data-index="3">我的</button>
       </div>
       <div class="nav-right">
         <button class="btn ghost" id="navSidebarBtn" title="切换为侧边导航" style="display:none;">
@@ -579,7 +584,35 @@ try {
           </div>
         </div>
 
-        <!-- Tab 1: 搜索 -->
+        <!-- Tab 1: 随心听 -->
+        <div class="tab-content" id="tabRadio">
+          <div class="radio-hero">
+            <div class="radio-kicker"><span class="radio-dot"></span>RADIO · 随心听</div>
+            <h1 class="radio-title">挑一首，剩下的交给它</h1>
+            <p class="radio-desc">从推荐里选一首开始，之后每一首都会沿着上一首的相似度往下延伸，一首接一首不会停。</p>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <h2>从这里开始</h2>
+              <button class="btn ghost radio-refresh" id="radioRefresh">
+                <svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px;margin-right:4px;"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>换一批
+              </button>
+            </div>
+            <div class="grid-list" id="radioSeeds"></div>
+            <div class="radio-empty" id="radioSeedEmpty" style="display:none;">正在取推荐…</div>
+          </div>
+
+          <div class="section-block" id="radioChainBlock" style="display:none;">
+            <div class="section-head">
+              <h2>正在随心听</h2>
+              <button class="btn ghost" id="radioStop">停止</button>
+            </div>
+            <div class="radio-chain" id="radioChainList"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 搜索 -->
         <div class="tab-content" id="tabSearch">
           <div class="search-hero">
             <div class="search-hero-left">
@@ -631,7 +664,7 @@ try {
           </div>
         </div>
 
-        <!-- Tab 2: 我的 -->
+        <!-- Tab 3: 我的 -->
         <div class="tab-content" id="tabMy">
           <!-- 未登录 -->
           <div class="account-guest" id="accountGuest">
@@ -1003,11 +1036,11 @@ try {
 
 <audio id="audio" preload="metadata"></audio>
 <script src="js1/fluid.js"></script>
-<script src="js1/core.js?v=14"></script>
+<script src="js1/core.js?v=15"></script>
 <script src="js1/store.js?v=3"></script>
 <script src="js1/api.js"></script>
 <script src="js1/media-session.js"></script>
-<script src="js1/ui-views.js?v=262"></script>
+<script src="js1/ui-views.js?v=263"></script>
 <script src="js1/dev-mode.js?v=262"></script>
 <script src="js1/settings.js"></script>
 <script src="js1/lyrics-parser.js"></script>
@@ -1030,13 +1063,14 @@ try {
 <script src="js1/mv-player.js"></script>
 <script src="js1/import-local.js"></script>
 <script src="js1/account.js"></script>
-<script src="js1/login-qrcode.js"></script>
-<script src="js1/devcookie.js"></script>
-<script src="js1/sidebar.js?v=253"></script>
+<script src="js1/login-qrcode.js?v=2"></script>
+<script src="js1/devcookie.js?v=2"></script>
+<script src="js1/sidebar.js?v=254"></script>
 <script src="js1/hotkeys.js"></script>
-<script src="js1/onboarding.js"></script>
+<script src="js1/onboarding.js?v=2"></script>
 <script src="js1/home-quote.js?v=2"></script>
 <script src="js1/song-info.js?v=2"></script>
+<script src="js1/radio.js?v=3"></script>
 <script src="js1/boot.js?v=266"></script>
 
 </body>

@@ -65,6 +65,7 @@ var Fade = (function () {
     if (typeof songs === 'undefined' || !songs.length || cur < 0) return -1;
     if (typeof mode !== 'undefined' && mode === 'one') return -1;
     if (songs[cur] && songs[cur]._insert) return -1;     /* 插播曲不做交叉，保持原逻辑 */
+    if (songs[cur] && songs[cur]._radio) return cur === songs.length - 1 ? -1 : cur + 1;
     if (typeof mode !== 'undefined' && mode === 'shuffle') {
       if (songs.length < 2) return -1;
       var n, guard = 0;

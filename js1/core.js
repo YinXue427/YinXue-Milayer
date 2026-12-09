@@ -4,7 +4,7 @@
 
 var $ = id => document.getElementById(id);
 var audio = $('audio');
-var APP_VERSION = '2.58-1209';
+var APP_VERSION = '2.59-1209';
 var DEFAULT_API_BASE = 'https://api.replow.org';
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';

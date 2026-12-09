@@ -101,7 +101,7 @@
           if (uid) {
             toast('登录成功');
             if (typeof loadHomeContent === 'function') loadHomeContent();
-            if (typeof currentTabIndex !== 'undefined' && currentTabIndex === 2 &&
+            if (typeof currentTabIndex !== 'undefined' && currentTabIndex === 3 &&
                 typeof loadAccountContent === 'function') loadAccountContent();
           } else {
             isLoggedIn = false;

@@ -94,7 +94,7 @@ function startQrPolling() {
             $('loginMask').classList.remove('on');
             loadHomeContent();
             // 若用户正停留在"我的"页，登录后立即加载账号内容
-            if (typeof currentTabIndex !== 'undefined' && currentTabIndex === 2 && typeof loadAccountContent === 'function') loadAccountContent();
+            if (typeof currentTabIndex !== 'undefined' && currentTabIndex === 3 && typeof loadAccountContent === 'function') loadAccountContent();
           }, 1000);
         }
       }

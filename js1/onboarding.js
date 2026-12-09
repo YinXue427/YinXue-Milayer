@@ -67,7 +67,7 @@
       descAlt: '离开播放页后底部会留一条迷你播放器，封面、歌名、切歌和播放都在，切页面不断歌，点它回到播放页。'
     },
     {
-      target: ['.sb-nav-item[data-index="2"]', '.nav-tab[data-index="2"]'],
+      target: ['.sb-nav-item[data-index="3"]', '.nav-tab[data-index="3"]'],
       icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>',
       title: '我的',
       desc: '登录网易云后能看自己的收藏、自建歌单和最近播放；没登录也可以管理本地导入的歌单和本地播放记录。'

@@ -77,7 +77,7 @@ function switchTab(index) {
   const wide = window.matchMedia('(min-width: 1000px)').matches;
   tabSlider.style.transform = wide
     ? 'none'
-    : `translateX(-${index * 100 / 3}%)`;
+    : `translateX(-${index * 100 / 4}%)`;
   const activeTab = navTabs[index];
   if (activeTab) {
     navIndicator.style.width = activeTab.offsetWidth + 'px';
@@ -86,7 +86,8 @@ function switchTab(index) {
   // 侧边栏 tab 高亮同步
   if (typeof syncSidebarTabs === 'function') syncSidebarTabs(index);
   // "我的"页：进入界面时才加载账号内容（延迟加载）
-  if (index === 2 && typeof loadAccountContent === 'function') loadAccountContent();
+  if (index === 3 && typeof loadAccountContent === 'function') loadAccountContent();
+  if (index === 1 && typeof loadRadioSeeds === 'function') loadRadioSeeds();
 }
 
 /* ---------- 我的 → 设置 / 关于 子视图 ---------- */
@@ -121,5 +122,5 @@ navTabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(i)));
 if ($('mySubBack')) $('mySubBack').addEventListener('click', closeMySubView);
 if ($('mySettingEntry')) $('mySettingEntry').addEventListener('click', () => openMySubView('settings'));
 if ($('myAboutEntry')) $('myAboutEntry').addEventListener('click', () => openMySubView('about'));
-$('openSettingsPlayer').addEventListener('click', () => { setView('lib'); switchTab(2); openMySubView('settings'); });
+$('openSettingsPlayer').addEventListener('click', () => { setView('lib'); switchTab(3); openMySubView('settings'); });
 window.addEventListener('resize', () => switchTab(currentTabIndex));

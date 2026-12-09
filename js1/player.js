@@ -77,6 +77,7 @@ async function playSong(i, openUI, startAt, noFade) {
      否则会卡住淡入的 rAF，开头出现一段"没声音"的空档 */
   scheduleGridRefresh();
   Store.savePlaylist();
+  if (typeof Radio !== 'undefined') { Radio.maybeExtend(); Radio.render(); }
 }
 
 var _gridRefreshTimer = null;
@@ -199,6 +200,17 @@ audio.addEventListener('ended', function () { _advancing = false; stopEndWatch()
 function onEnded(){
   /* 正在交叉淡化：由交接流程换源 + seek 到副元素位置，两路互补推完 */
   if (window.Fade && Fade.isCrossing()) { Fade.handover(); return; }
+  /* 随心听链：末尾时先补一批相似歌曲再往下播 */
+  if (typeof radioChain !== 'undefined' && radioChain && songs[cur] && songs[cur]._radio) {
+    if (cur < songs.length - 1) { playSong(cur + 1, false); return; }
+    if (typeof Radio !== 'undefined') {
+      Radio.next(function (idx) {
+        if (idx >= 0) playSong(idx, false);
+        else { toast('随心听取不到相似歌曲了'); Radio.stop(); }
+      });
+    }
+    return;
+  }
   if(mode==='one'){
     audio.currentTime=0; audio.play().catch(()=>{});
     if (window.Fade) Fade.in(true);
