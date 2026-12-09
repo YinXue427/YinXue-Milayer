@@ -68,9 +68,28 @@ function switchTab(index) {
   currentTabIndex = index;
   navTabs.forEach((t, i) => t.classList.toggle('active', i === index));
 
-  document.querySelectorAll('.tab-content').forEach((el, i) => {
+  /* 离屏 tab 跳过布局与绘制：
+     宽屏是"叠放 + 交叉淡变"，非活动页本来 opacity:0/visibility:hidden，但仍会参与样式重算与布局；
+     给它们挂 content-visibility:hidden 后彻底不渲染，切页开销从"4 页全算"降到"1 页"。
+     淡出动画需要旧页继续可见，所以等过渡跑完（320ms）再挂上。 */
+  const wideNow = window.matchMedia('(min-width: 1000px)').matches;
+  const tabPages = document.querySelectorAll('.tab-content');
+  tabPages.forEach(el => { el.style.contentVisibility = 'visible'; });
+
+  tabPages.forEach((el, i) => {
     el.classList.toggle('tab-active', i === index);
   });
+
+  clearTimeout(switchTab._cvTimer);
+  if (wideNow) {
+    switchTab._cvTimer = setTimeout(() => {
+      tabPages.forEach((el, i) => {
+        if (i !== currentTabIndex) el.style.contentVisibility = 'hidden';
+      });
+    }, 320);
+  } else {
+    tabPages.forEach(el => { el.style.contentVisibility = ''; });
+  }
 
   // 宽屏（侧边 / 顶部两种模式）：淡入淡出叠放，不依赖宽度位移计算
   // 窄屏：保留横向滑动
