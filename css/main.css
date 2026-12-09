@@ -543,7 +543,7 @@
   .sb-section.collapsed .sb-caret { transform: rotate(0deg); }
   .sb-section:not(.collapsed) .sb-caret { transform: rotate(90deg); }
   .sb-section-title { flex: 1; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; color: rgba(255,255,255,0.56); }
-  .sb-section-count { font-size: 11px; color: rgba(255,255,255,0.35); font-variant-numeric: tabular-nums; }
+  .sb-section-count { font-size: 11px; color: rgba(255,255,255,0.50); font-variant-numeric: tabular-nums; }
 
   .sb-section-body { overflow: hidden; transition: max-height .28s cubic-bezier(.22,1,.36,1), opacity .2s; }
   .sb-section.collapsed .sb-section-body { max-height: 0 !important; opacity: 0; pointer-events: none; }
@@ -562,7 +562,7 @@
   .sb-pl-cover-ph svg { width: 15px; height: 15px; fill: none; stroke: rgba(255,255,255,0.4); stroke-width: 1.8; }
   .sb-pl-text { min-width: 0; flex: 1; display: block; }
   .sb-pl-name { display: block; font-size: 13px; font-weight: 550; color: rgba(255,255,255,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sb-pl-sub { display: block; font-size: 11px; color: rgba(255,255,255,0.42); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-pl-sub { display: block; font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sb-empty { padding: 8px 16px 12px 62px;   /* 62 + 分组体 12px 内边距 = 与标题文字同一条竖线 */ font-size: 12px; color: rgba(255,255,255,0.32); line-height: 1.5; }
 
   .sb-mode-row { flex: none; padding: 4px 12px 10px; position: relative; z-index: 1; }
@@ -593,7 +593,7 @@
   .sb-user-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid rgba(255,255,255,0.14); }
   .sb-user-info { min-width: 0; flex: 1; }
   .sb-user-name { font-size: 13.5px; font-weight: 650; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sb-user-sub { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-user-sub { font-size: 11px; color: rgba(255,255,255,0.52); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sb-logout {
     width: 36px; height: 36px; border-radius: 18px; border: none; flex: none;
     background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6);
@@ -1003,7 +1003,7 @@
   input:checked + .slider-sw:before { transform: translateX(18px); background-color: #000; }
   .settings-preview { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; position: relative; container-type: inline-size; }
   .preview-lyrics { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 24px 18px 24px 22px; box-sizing: border-box; overflow: hidden; }
-  .preview-hint { position: absolute; top: 14px; left: 22px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.32); }
+  .preview-hint { position: absolute; top: 14px; left: 22px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.48); }
   .preview-hint span { color: var(--accent); font-weight: 700; }
   .preview-stage { width: 100%; display: flex; flex-direction: column; gap: calc(var(--pl-gap, 1.2) * 10px + 6px); }
   .preview-stage.center { align-items: center; }
@@ -1021,7 +1021,7 @@
     animation: plWipe var(--pl-wipe, 1.6s) linear forwards;
   }
   @keyframes plWipe { to { background-position: 0% 0; } }
-  .pl-tr { font-size: 11px; line-height: 1.4; color: rgba(255,255,255,.3); margin-top: 3px; white-space: normal; }
+  .pl-tr { font-size: 11px; line-height: 1.4; color: rgba(255,255,255,.46); margin-top: 3px; white-space: normal; }
   .preview-stage { gap: calc(var(--pl-gap, 1.2) * 8px + 4px); }
   /* 预览栏变窄时按比例缩放，字号设置依然连续可调 */
   @container (max-width: 420px) {
@@ -1596,7 +1596,7 @@ body.tour-open{overflow:hidden}
   /* —— 主页 / 搜索 / 我的 —— */
   .tab-content { padding: 84px 16px 96px; }
   .hero-section { gap: 20px; }
-  .meta-line { font-size: 10px; letter-spacing: .14em; }
+  .meta-line { font-size: 11px; letter-spacing: .14em; }
   .main-line { font-size: 30px; line-height: 1.2; margin-bottom: 12px; }
   .weather-line { font-size: 12.5px; gap: 8px; }
   .section-block { margin-bottom: 40px; }
@@ -2011,7 +2011,7 @@ body.subview-open .app > *:not(.bg-layer):not(#fluidBg):not(.bg-overlay):not(.my
 .queue-item.ins .queue-item-artist::after {
   content: '插播';
   display: inline-block; margin-left: 7px; padding: 1px 6px;
-  font-size: 10px; font-weight: 700; color: #0a0a0a; background: var(--accent, #fff);
+  font-size: 11px; font-weight: 700; color: #0a0a0a; background: var(--accent, #fff);
   border-radius: 5px; vertical-align: 1px;
 }
 
@@ -2174,7 +2174,7 @@ body.ui-moving .frost-tint { background: linear-gradient(to bottom, rgba(8,8,12,
 }
 .radio-desc {
   max-width: 560px; font-size: 14px; line-height: 1.72;
-  color: rgba(255,255,255,.55);
+  color: rgba(255,255,255,.62);
 }
 .radio-refresh { font-size: 13px; }
 .radio-empty {
@@ -2192,7 +2192,7 @@ body.ui-moving .frost-tint { background: linear-gradient(to bottom, rgba(8,8,12,
 .rc-row.on { background: rgba(255,255,255,.09); }
 .rc-no {
   width: 26px; flex: none; text-align: center;
-  font-size: 12px; color: rgba(255,255,255,.38);
+  font-size: 12px; color: rgba(255,255,255,.50);
   font-variant-numeric: tabular-nums;
 }
 .rc-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 12px; }
@@ -2218,11 +2218,11 @@ body.ui-moving .frost-tint { background: linear-gradient(to bottom, rgba(8,8,12,
 }
 .rc-row.on .rc-name { font-weight: 600; }
 .rc-artist {
-  font-size: 12px; color: rgba(255,255,255,.45);
+  font-size: 12px; color: rgba(255,255,255,.56);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .rc-dur {
-  flex: none; font-size: 12px; color: rgba(255,255,255,.32);
+  flex: none; font-size: 12px; color: rgba(255,255,255,.50);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2232,7 +2232,7 @@ body.ui-moving .frost-tint { background: linear-gradient(to bottom, rgba(8,8,12,
   position: absolute; top: 8px; left: 8px; z-index: 3;
   max-width: calc(100% - 16px);
   padding: 3px 8px; border-radius: 999px;
-  font-size: 10.5px; letter-spacing: .02em; line-height: 1.4;
+  font-size: 11px; letter-spacing: .02em; line-height: 1.4;
   color: rgba(255,255,255,.92);
   background: rgba(0,0,0,.42);
   backdrop-filter: blur(10px) saturate(160%);
@@ -2246,5 +2246,40 @@ body.ui-moving .frost-tint { background: linear-gradient(to bottom, rgba(8,8,12,
   border: 1px solid rgba(255,255,255,.08);
 }
 .radio-login-title { font-size: 16px; font-weight: 650; }
-.radio-login-desc { font-size: 13px; line-height: 1.7; color: rgba(255,255,255,.5); max-width: 460px; }
+.radio-login-desc { font-size: 13px; line-height: 1.7; color: rgba(255,255,255,.62); max-width: 460px; }
 .radio-login .btn { margin-top: 6px; }
+
+/* ============================================================
+   Apple HIG：44×44pt 触控热区（视觉尺寸不动，用伪元素扩大命中区）
+   依据 HIG Accessibility —— iOS/iPadOS 默认控件 44×44pt，最小 28×28pt
+   ============================================================ */
+#prevBtn, #nextBtn, #modeBtn, #likeBtn, #queueBtn, #miniPlay,
+#navLoginBtn, #openImport, #navSidebarBtn,
+.p-top-actions .icon-btn, .card-acts .icon-btn, .side-controls .icon-btn,
+.rc-row, .queue-item, .sb-nav-item, .sb-pl-sub {
+  position: relative;
+}
+#prevBtn::before, #nextBtn::before, #modeBtn::before, #likeBtn::before,
+#queueBtn::before, #miniPlay::before, #navLoginBtn::before, #openImport::before,
+#navSidebarBtn::before, .p-top-actions .icon-btn::before,
+.card-acts .icon-btn::before, .side-controls .icon-btn::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: max(44px, 100%);
+  height: max(44px, 100%);
+  border-radius: inherit;
+  pointer-events: auto;
+}
+
+/* 返回键：HIG 默认尺寸 44×44pt（原先 40） */
+#backBtn, .subview-back, #detailBackBtn, #artistBackBtn {
+  width: 44px; height: 44px;
+}
+@media (max-width: 700px) {
+  #backBtn, .subview-back, #detailBackBtn, #artistBackBtn { width: 40px; height: 40px; }
+  #backBtn::before, .subview-back::before, #detailBackBtn::before, #artistBackBtn::before {
+    width: max(44px, 100%); height: max(44px, 100%);
+  }
+}

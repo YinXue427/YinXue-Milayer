@@ -143,6 +143,7 @@
 
   function render() {
     var st = STEPS[idx];
+    if (!document.getElementById('tourStep')) return; /* 引导层已被移除，避免空引用报错 */
     document.getElementById('tourStep').textContent = (idx + 1) + ' / ' + STEPS.length;
     document.getElementById('tourIcon').innerHTML = st.icon;
     document.getElementById('tourTitle').textContent = st.title;
