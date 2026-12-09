@@ -4,7 +4,7 @@
 
 var $ = id => document.getElementById(id);
 var audio = $('audio');
-var APP_VERSION = '2.61-1209';
+var APP_VERSION = '2.62-1209';
 var DEFAULT_API_BASE = 'https://api.replow.org';
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';
@@ -124,4 +124,20 @@ function toast(msg){
       f.appendChild(d);
     }
   });
+})();
+
+/* ============================================================
+   图片加载兜底：任何 <img> 失败都换成透明占位 + 底纹，
+   避免浏览器画出灰色裂图图标 / 把 alt 文本当成图片撑开布局
+   ============================================================ */
+(function () {
+  var PH = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E";
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'IMG' || t.dataset.imgfb === '1') return;
+    t.dataset.imgfb = '1';
+    t.removeAttribute('srcset');
+    t.src = PH;
+    t.classList.add('img-fallback');
+  }, true);
 })();

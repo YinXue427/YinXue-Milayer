@@ -2283,3 +2283,8 @@ body.ui-moving .frost-tint { background: linear-gradient(to bottom, rgba(8,8,12,
     width: max(44px, 100%); height: max(44px, 100%);
   }
 }
+
+/* 图片兜底底纹（core.js 的 error 委托会加 .img-fallback） */
+img.img-fallback {
+  background: linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+}
