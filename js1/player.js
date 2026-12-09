@@ -112,6 +112,7 @@ function updateNowPlayingCover(){
   mc.style.backgroundImage = cov ? `url("${cov}")` : '';
   mc.innerHTML = cov ? '' : '<svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
   if (!playerView.classList.contains('on') && s) mini.classList.add('show');
+  if (window.MiniOrb) { try { MiniOrb.sync(); } catch (e) {} }
 
   updateResumeCard();
 }

@@ -66,6 +66,9 @@ function setViewRaw(name) {
 
   // 播放页沉浸模式：进入时重置计时，离开时清理
   if (typeof immersiveOnViewChange === 'function') immersiveOnViewChange(name);
+
+  // 进入全屏播放器时，右下角圆形按钮直接收摊（不要动画）
+  if (name === 'player' && window.MiniOrb) MiniOrb.onEnterPlayer();
 }
 
 var navTabs = document.querySelectorAll('.nav-tab');
@@ -74,6 +77,7 @@ var navIndicator = $('navIndicator');
 
 function switchTab(index) {
   markMoving(460);
+  if (window.MiniOrb && MiniOrb.isCollapsed()) MiniOrb.reset();
   // 从歌单详情 / 歌手页切 tab：直接回到 tab 首页，不保留上次打开的详情
   if (detailView.classList.contains('on') || artistView.classList.contains('on')) setView('lib');
   // 设置 / 关于子页同理，切 tab 视为离开
