@@ -297,7 +297,7 @@ var ZoomTransition = (function () {
     for (var i = 0; i < shells.length; i++) shells[i].remove();
   }
 
-  function releasePanel(el, fade) {
+  function releasePanel(el, fade, after) {
     el.style.transition = '';
     el.style.clipPath = '';
     el.style.transform = '';
@@ -311,9 +311,10 @@ var ZoomTransition = (function () {
     });
     busy = false;
     document.body.classList.remove('zoom-playing');
+    if (typeof after === 'function') { try { after(); } catch (e) { } }
   }
 
-  /* opts: { prepare:fn, fade:[selector], radius, dur } */
+  /* opts: { prepare:fn, fade:[selector], radius, dur, after:fn } */
   function openPanel(el, opts) {
     opts = opts || {};
     if (!el) return false;
@@ -339,6 +340,20 @@ var ZoomTransition = (function () {
     if (typeof opts.prepare === 'function') opts.prepare();
 
     var tr = el.getBoundingClientRect();
+
+    /* 让页内内容跟着窗口一起"长"一点：以被点方块的中心为原点，0.96 → 1。
+       只裁可见区域 + 内容静止不动会显得是"窗口在拉开"，加这一点缩放才有东西在长出来的感觉。 */
+    var inner = null;
+    if (opts.scaleInner) {
+      inner = el.querySelector(opts.scaleInner);
+      if (inner) {
+        if (fade.indexOf(inner) < 0) fade.push(inner);
+        var ox = (s.left + s.width / 2 - tr.left) / Math.max(1, tr.width) * 100;
+        var oy = (s.top + s.height / 2 - tr.top) / Math.max(1, tr.height) * 100;
+        inner.style.transformOrigin = ox.toFixed(2) + '% ' + oy.toFixed(2) + '%';
+        inner.style.transform = 'scale(' + (opts.scaleFrom || .96) + ')';
+      }
+    }
     var radius = opts.radius != null ? opts.radius : s.radius;
     el.style.opacity = '1';
     el.style.clipPath = insetFromRect(s, tr, radius);
@@ -364,8 +379,12 @@ var ZoomTransition = (function () {
           n.style.transition = 'opacity 260ms ease 130ms';
           n.style.opacity = '1';
         });
+        if (inner) {
+          inner.style.transition = 'transform ' + dur + 'ms ' + EASE + ', opacity 300ms ease 90ms';
+          inner.style.transform = 'none';
+        }
 
-        setTimeout(function () { releasePanel(el, fade); }, dur + 80);
+        setTimeout(function () { releasePanel(el, fade, opts.after); }, dur + 80);
       });
     });
     return true;
@@ -419,7 +438,7 @@ var ZoomTransition = (function () {
           el.style.opacity = '0';
           if (opts.hide === 'hidden') el.style.visibility = 'hidden';
           if (typeof opts.finalize === 'function') opts.finalize();
-          releasePanel(el, fade);
+          releasePanel(el, fade, opts.after);
         }, dur);
       });
     });

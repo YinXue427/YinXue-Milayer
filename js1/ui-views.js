@@ -27,17 +27,25 @@ function setView(name) {
       if (name === 'detail' || name === 'artist') {
         var ve = document.getElementById(name === 'detail' ? 'detailView' : 'artistView');
         if (ve && !ve.classList.contains('on') && z.openPanel(ve, {
-          prepare: function () { setViewRaw(name); },
-          fade: ['.detail-scroll', '.artist-scroll']
+          prepare: function () { setViewRaw(name, { quiet: true, skipBg: true, skipMini: true }); },
+          fade: [],
+          scaleInner: '.detail-scroll, .artist-scroll',
+          scaleFrom: .965,
+          after: function () {
+            /* 转场落定后再换背景、并让迷你条滑入，避免和面板形变抢戏 */
+            applyViewBg(name);
+            if (cur >= 0) mini.classList.add('show');
+          }
         })) return;
       }
 
       if (name === 'lib') {
         var fromEl = document.querySelector('#detailView.on, #artistView.on');
         if (fromEl && z.closePanel(fromEl, {
-          finalize: function () { setViewRaw('lib'); },
-          fade: ['.detail-scroll', '.artist-scroll'],
-          hide: 'hidden'
+          finalize: function () { setViewRaw('lib', { quiet: true, skipBg: true }); },
+          fade: [],                       /* 内容不淡出：让它随窗口一起被裁掉，才像"缩回卡片" */
+          hide: 'hidden',
+          after: function () { applyViewBg('lib'); }
         })) return;
       }
 
@@ -48,8 +56,26 @@ function setView(name) {
 }
 window.setViewRaw = setViewRaw;
 
-function setViewRaw(name) {
-  markMoving(500);
+/* 视图对应的背景图（bg-layer 用 CSS 变量切换，是瞬变的，
+   所以转场期间先别切，等动画落定再换，否则窗口外的背景会"啪"地变一张） */
+function applyViewBg(name) {
+  if (bgMode !== 'cover' && bgMode !== 'fluid') return;
+  if (name === 'lib') {
+    const s = (cur >= 0 && songs[cur]) ? songs[cur] : null;
+    updateGlobalBg(s ? s.cover : null);
+  } else if (name === 'detail') {
+    updateGlobalBg(currentDetailCover);
+  } else if (name === 'artist') {
+    const cov = $('aCover') ? $('aCover').src : '';
+    updateGlobalBg(cov || ((cur >= 0 && songs[cur]) ? songs[cur].cover : null));
+  }
+}
+
+function setViewRaw(name, opts) {
+  /* quiet：由 zoom 转场接管时不挂 ui-moving。
+     ui-moving 会临时停掉侧栏/顶栏/迷你条的 backdrop-filter，
+     挂在转场上就会看到毛玻璃"闪一下变清晰"，和形变叠在一起很乱 */
+  if (!(opts && opts.quiet)) markMoving(500);
   if (name === 'player' || name === 'detail' || name === 'artist') {
     if (libView.classList.contains('on')) prevView = 'lib';
     else if (detailView.classList.contains('on')) prevView = 'detail';
@@ -71,18 +97,8 @@ function setViewRaw(name) {
     mini.classList.remove('show');
     requestAnimationFrame(()=>{ if(lyricIdx>=0) scrollToLine(lyricIdx, currentGlobalOffset); else centerFirst(currentGlobalOffset); });
   } else {
-    if (cur >= 0) mini.classList.add('show');
-    if (bgMode === 'cover' || bgMode === 'fluid') {
-      if (name === 'lib') {
-        const s = (cur >= 0 && songs[cur]) ? songs[cur] : null;
-        updateGlobalBg(s ? s.cover : null);
-      } else if (name === 'detail') {
-        updateGlobalBg(currentDetailCover);
-      } else if (name === 'artist') {
-        const cov = $('aCover') ? $('aCover').src : '';
-        updateGlobalBg(cov || ((cur >= 0 && songs[cur]) ? songs[cur].cover : null));
-      }
-    }
+    if (cur >= 0 && !(opts && opts.skipMini)) mini.classList.add('show');
+    if (!(opts && opts.skipBg)) applyViewBg(name);
   }
 
   // 播放页沉浸模式：进入时重置计时，离开时清理
@@ -100,7 +116,8 @@ function switchTab(index) {
   markMoving(460);
   if (window.MiniOrb && MiniOrb.isCollapsed()) MiniOrb.reset();
   // 从歌单详情 / 歌手页切 tab：直接回到 tab 首页，不保留上次打开的详情
-  if (detailView.classList.contains('on') || artistView.classList.contains('on')) setView('lib');
+  /* 切 tab 时直接切视图，不跑反向转场：否则面板收缩会和 tab 交叉淡变同时发生 */
+  if (detailView.classList.contains('on') || artistView.classList.contains('on')) setViewRaw('lib');
   // 设置 / 关于子页同理，切 tab 视为离开
   if (typeof closeMySubView === 'function' && $('mySubView') && $('mySubView').classList.contains('on')) closeMySubView(true);
   currentTabIndex = index;
