@@ -293,6 +293,12 @@ $('searchSlider').addEventListener('click', e => {
   } else if (item.source === 'playlist' || item.source === 'album') {
     loadDetailView(item);
   } else if (item.source === 'netease' || item.source === 'local') {
+    /* 非插播模式：从这首歌进入推荐模式，接着播相似歌曲 */
+    if (playMode !== 'insert' && item.source === 'netease' && typeof Radio !== 'undefined' && item.nid) {
+      Radio.startFromSong(item);
+      toast('已进入随心听：' + item.name);
+      return;
+    }
     /* 插播模式：只塞到当前歌曲后面，播完回原列表（Apple Music 的 Play Next） */
     if (playMode === 'insert' && cur >= 0 && songs.length && songs[cur]) {
       const s = Object.assign({}, item, { _insert: true, loading: false });

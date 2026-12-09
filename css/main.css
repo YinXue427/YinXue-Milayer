@@ -2225,3 +2225,26 @@ body.ui-moving .frost-tint { background: linear-gradient(to bottom, rgba(8,8,12,
   flex: none; font-size: 12px; color: rgba(255,255,255,.32);
   font-variant-numeric: tabular-nums;
 }
+
+/* 随心听：来源角标 / 未登录态 */
+.radio-seed .card, #radioSeeds .card { position: relative; }
+.rc-src {
+  position: absolute; top: 8px; left: 8px; z-index: 3;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px; border-radius: 999px;
+  font-size: 10.5px; letter-spacing: .02em; line-height: 1.4;
+  color: rgba(255,255,255,.92);
+  background: rgba(0,0,0,.42);
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.radio-login {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 26px 24px; border-radius: 18px;
+  background: rgba(255,255,255,.055);
+  border: 1px solid rgba(255,255,255,.08);
+}
+.radio-login-title { font-size: 16px; font-weight: 650; }
+.radio-login-desc { font-size: 13px; line-height: 1.7; color: rgba(255,255,255,.5); max-width: 460px; }
+.radio-login .btn { margin-top: 6px; }

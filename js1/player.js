@@ -78,6 +78,7 @@ async function playSong(i, openUI, startAt, noFade) {
   scheduleGridRefresh();
   Store.savePlaylist();
   if (typeof Radio !== 'undefined') { Radio.maybeExtend(); Radio.render(); }
+  if (typeof Radio !== 'undefined' && cur === songs.length - 1) Radio.prefetchTail();
 }
 
 var _gridRefreshTimer = null;
@@ -209,6 +210,15 @@ function onEnded(){
         else { toast('随心听取不到相似歌曲了'); Radio.stop(); }
       });
     }
+    return;
+  }
+  /* 普通队列播完最后一首：以它作种子接着取相似歌曲，进入推荐模式 */
+  if (mode !== 'one' && cur === songs.length - 1 && songs[cur] && songs[cur].nid
+      && typeof Radio !== 'undefined' && !(songs[cur]._insert)) {
+    Radio.enterTail().then(function (idx) {
+      if (idx >= 0) { toast('继续为你播相似歌曲'); playSong(idx, false); }
+      else playSong(0, false);
+    });
     return;
   }
   if(mode==='one'){
