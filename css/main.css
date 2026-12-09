@@ -2459,15 +2459,29 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
 .mini-orb.is-collapsed .orb-meta { opacity: 0; pointer-events: none; }
 
 /* ============================================================
-   二级页转场：卡片封面放大层
-   把卡片封面提成新页面内的一层，从卡片矩形放大到大封面矩形；
-   与面板 clip 扩张同一时间轴（460ms / 同一缓动），被 clip 一起裁切。
+   卡片放大转场：整张卡片的快照层
+   起点与列表里那张卡逐像素重合，等比放大到铺满视口后淡出；
+   同时新页面淡入并轻微回缩，观感就是"这张卡变成了一整页"。
    ============================================================ */
-.zoom-cover-fly {
-  position: absolute; z-index: 6; overflow: hidden; pointer-events: none;
-  box-shadow: 0 22px 55px rgba(0, 0, 0, .45);
-  will-change: left, top, width, height, border-radius;
+.zoom-snap {
+  position: fixed; z-index: 230; overflow: hidden;
+  background: #1a1a20; pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity, border-radius;
+  /* 不做投影：整层要放大到铺满屏幕，阴影会跟着放大成一圈脏边 */
 }
-.zoom-cover-fly img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* 封面被"取走"后原卡片让位，避免同一张图在列表里和飞行层各留一份 */
-.card.is-zooming { opacity: 0 !important; }
+.zoom-snap-cover { position: absolute; inset: 0; background: center/cover no-repeat; }
+.zoom-snap-grad {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,.86) 0%, rgba(0,0,0,.34) 34%, rgba(0,0,0,.06) 62%, rgba(0,0,0,0) 78%);
+}
+.zoom-snap-txt { position: absolute; left: 14px; right: 14px; bottom: 13px; }
+.zoom-snap-title {
+  font-size: 15px; font-weight: 600; color: #fff; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 12px rgba(0,0,0,.45);
+}
+.zoom-snap-artist {
+  font-size: 12.5px; color: rgba(255,255,255,.68); margin-top: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

@@ -26,13 +26,10 @@ function setView(name) {
 
       if (name === 'detail' || name === 'artist') {
         var ve = document.getElementById(name === 'detail' ? 'detailView' : 'artistView');
-        if (ve && !ve.classList.contains('on') && z.openPanel(ve, {
+        if (ve && !ve.classList.contains('on') && z.openZoom(ve, {
           prepare: function () { setViewRaw(name, { quiet: true, skipBg: true, skipMini: true }); },
           fade: ['.detail-scroll', '.artist-scroll'],
-          fadeDelay: 190,
-          flyTo: name === 'detail'
-            ? (ve.querySelector('.detail-cover-wrap') || ve.querySelector('#detailCover'))
-            : (ve.querySelector('#aCover') || ve.querySelector('.artist-side-avatar')),
+          fadeDelay: 180,
           after: function () {
             /* 转场落定后再换背景、并让迷你条滑入，避免和面板形变抢戏 */
             applyViewBg(name);
@@ -43,10 +40,9 @@ function setView(name) {
 
       if (name === 'lib') {
         var fromEl = document.querySelector('#detailView.on, #artistView.on');
-        if (fromEl && z.closePanel(fromEl, {
+        if (fromEl && z.closeZoom(fromEl, {
           finalize: function () { setViewRaw('lib', { quiet: true, skipBg: true }); },
-          fade: [],                       /* 内容不淡出：让它随窗口一起被裁掉，才像"缩回卡片" */
-          hide: 'hidden',
+          fade: [],
           after: function () { applyViewBg('lib'); }
         })) return;
       }
