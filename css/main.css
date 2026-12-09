@@ -2457,3 +2457,17 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
 .mini-orb .orb-btn svg { width: 20px; height: 20px; }
 .mini-orb.is-collapsed .orb-acts,
 .mini-orb.is-collapsed .orb-meta { opacity: 0; pointer-events: none; }
+
+/* ============================================================
+   二级页转场：卡片封面放大层
+   把卡片封面提成新页面内的一层，从卡片矩形放大到大封面矩形；
+   与面板 clip 扩张同一时间轴（460ms / 同一缓动），被 clip 一起裁切。
+   ============================================================ */
+.zoom-cover-fly {
+  position: absolute; z-index: 6; overflow: hidden; pointer-events: none;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, .45);
+  will-change: left, top, width, height, border-radius;
+}
+.zoom-cover-fly img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 封面被"取走"后原卡片让位，避免同一张图在列表里和飞行层各留一份 */
+.card.is-zooming { opacity: 0 !important; }

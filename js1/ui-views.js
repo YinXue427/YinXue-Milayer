@@ -28,9 +28,11 @@ function setView(name) {
         var ve = document.getElementById(name === 'detail' ? 'detailView' : 'artistView');
         if (ve && !ve.classList.contains('on') && z.openPanel(ve, {
           prepare: function () { setViewRaw(name, { quiet: true, skipBg: true, skipMini: true }); },
-          fade: [],
-          scaleInner: '.detail-scroll, .artist-scroll',
-          scaleFrom: .965,
+          fade: ['.detail-scroll', '.artist-scroll'],
+          fadeDelay: 190,
+          flyTo: name === 'detail'
+            ? (ve.querySelector('.detail-cover-wrap') || ve.querySelector('#detailCover'))
+            : (ve.querySelector('#aCover') || ve.querySelector('.artist-side-avatar')),
           after: function () {
             /* 转场落定后再换背景、并让迷你条滑入，避免和面板形变抢戏 */
             applyViewBg(name);

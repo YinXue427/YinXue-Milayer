@@ -314,6 +314,66 @@ var ZoomTransition = (function () {
     if (typeof after === 'function') { try { after(); } catch (e) { } }
   }
 
+  /* 封面飞行：把被点卡片里的封面提出来，一路放大到新页面的大封面位置。
+     挂在新页面内部（不是 body），所以会被页面 clip 一起裁切，只在已经张开的那块窗口里可见，
+     不会浮在外面飘过整屏；卡片同时隐藏，观感是"这张封面本身变成了那一页"。 */
+  function flyCover(cardEl, targetEl, dur, host) {
+    if (!cardEl || !targetEl) return null;
+    var sc = cardEl.querySelector('.card-cover') || cardEl;
+    var img = sc.querySelector('img');
+    if (!img) return null;
+    var sr = sc.getBoundingClientRect();
+    var tr = targetEl.getBoundingClientRect();
+    if (sr.width < 8 || tr.width < 8) return null;
+
+    var rad = function (el2, rect) {
+      var v = getComputedStyle(el2).borderTopLeftRadius || '0';
+      if (v.indexOf('%') >= 0) return rect.width / 2;
+      return parseFloat(v) || 0;
+    };
+
+    var hostEl = host || document.body;
+    var hr = hostEl.getBoundingClientRect();
+
+    var fly = document.createElement('div');
+    fly.className = 'zoom-cover-fly';
+    var im = document.createElement('img');
+    im.src = img.currentSrc || img.src;
+    im.alt = '';
+    fly.appendChild(im);
+
+    fly.style.left = (sr.left - hr.left) + 'px';
+    fly.style.top = (sr.top - hr.top) + 'px';
+    fly.style.width = sr.width + 'px';
+    fly.style.height = sr.height + 'px';
+    fly.style.borderRadius = rad(sc, sr) + 'px';
+    hostEl.appendChild(fly);
+
+    cardEl.classList.add('is-zooming');
+    targetEl.style.transition = 'none';
+    targetEl.style.opacity = '0';
+
+    void fly.offsetWidth;
+    requestAnimationFrame(function () {
+      fly.style.transition = 'left ' + dur + 'ms ' + EASE + ', top ' + dur + 'ms ' + EASE
+        + ', width ' + dur + 'ms ' + EASE + ', height ' + dur + 'ms ' + EASE
+        + ', border-radius ' + dur + 'ms ' + EASE;
+      fly.style.left = (tr.left - hr.left) + 'px';
+      fly.style.top = (tr.top - hr.top) + 'px';
+      fly.style.width = tr.width + 'px';
+      fly.style.height = tr.height + 'px';
+      fly.style.borderRadius = rad(targetEl, tr) + 'px';
+    });
+
+    setTimeout(function () {
+      fly.remove();
+      cardEl.classList.remove('is-zooming');
+      targetEl.style.transition = '';
+      targetEl.style.opacity = '';
+    }, dur + 20);
+    return fly;
+  }
+
   /* opts: { prepare:fn, fade:[selector], radius, dur, after:fn } */
   function openPanel(el, opts) {
     opts = opts || {};
@@ -341,19 +401,8 @@ var ZoomTransition = (function () {
 
     var tr = el.getBoundingClientRect();
 
-    /* 让页内内容跟着窗口一起"长"一点：以被点方块的中心为原点，0.96 → 1。
-       只裁可见区域 + 内容静止不动会显得是"窗口在拉开"，加这一点缩放才有东西在长出来的感觉。 */
-    var inner = null;
-    if (opts.scaleInner) {
-      inner = el.querySelector(opts.scaleInner);
-      if (inner) {
-        if (fade.indexOf(inner) < 0) fade.push(inner);
-        var ox = (s.left + s.width / 2 - tr.left) / Math.max(1, tr.width) * 100;
-        var oy = (s.top + s.height / 2 - tr.top) / Math.max(1, tr.height) * 100;
-        inner.style.transformOrigin = ox.toFixed(2) + '% ' + oy.toFixed(2) + '%';
-        inner.style.transform = 'scale(' + (opts.scaleFrom || .96) + ')';
-      }
-    }
+    /* 封面飞行要在页面布局就位后量目标位置 */
+    if (opts.flyTo) { try { flyCover(s.el, opts.flyTo, opts.dur || DUR, el); } catch (e) { } }
     var radius = opts.radius != null ? opts.radius : s.radius;
     el.style.opacity = '1';
     el.style.clipPath = insetFromRect(s, tr, radius);
@@ -376,13 +425,9 @@ var ZoomTransition = (function () {
         shell.style.opacity = '0';
 
         fade.forEach(function (n) {
-          n.style.transition = 'opacity 260ms ease 130ms';
+          n.style.transition = 'opacity 240ms ease ' + (opts.fadeDelay || 130) + 'ms';
           n.style.opacity = '1';
         });
-        if (inner) {
-          inner.style.transition = 'transform ' + dur + 'ms ' + EASE + ', opacity 300ms ease 90ms';
-          inner.style.transform = 'none';
-        }
 
         setTimeout(function () { releasePanel(el, fade, opts.after); }, dur + 80);
       });
