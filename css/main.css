@@ -2366,3 +2366,21 @@ body.switching #mini { will-change: transform, opacity; }
   /* 从触发源生长，而不是从元素中心缩放 */
   .suggest-box { transform-origin: top center; }
 }
+
+/* ============================================================
+   mini → 播放器 一镜到底转场（js1/zoom-transition.js 驱动）
+   转场期间由 JS 直接写 clip-path / transform，禁用这两处自身的过渡，
+   否则会和手写的动画打架，出现"两段动画叠加"的拖影。
+   ============================================================ */
+body.zoom-playing #mini { transition: none !important; }
+body.zoom-playing #playerView .cover-card { box-shadow: none !important; }
+body.zoom-playing #playerView .cover-card::after { opacity: .35; }
+
+/* 转场用的玻璃壳：与迷你条同形（24 圆角 + 1px 内描边），随面板扩张化开 */
+#playerView .zoom-shell {
+  position: absolute; inset: 0; pointer-events: none;
+  border-radius: 24px;
+  background: rgba(26, 26, 31, .55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 20px 50px rgba(0, 0, 0, .45);
+  will-change: opacity, border-radius;
+}

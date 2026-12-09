@@ -14,7 +14,20 @@ function markMoving(ms) {
   }, ms || 460);
 }
 
+/* 视图切换的包装：mini ↔ 播放器走 zoom 转场，其余情况直接切 */
 function setView(name) {
+  var z = window.ZoomTransition;
+  if (z && z.canAnimate && z.canAnimate()) {
+    try {
+      if (name === 'player' && z.open()) return;
+      if (name !== 'player' && z.close(name)) return;
+    } catch (e) { /* 动画失败就退回硬切，不阻塞交互 */ }
+  }
+  setViewRaw(name);
+}
+window.setViewRaw = setViewRaw;
+
+function setViewRaw(name) {
   markMoving(500);
   if (name === 'player' || name === 'detail' || name === 'artist') {
     if (libView.classList.contains('on')) prevView = 'lib';
