@@ -4,7 +4,7 @@
 
 var $ = id => document.getElementById(id);
 var audio = $('audio');
-var APP_VERSION = '2.66-1209';
+var APP_VERSION = '2.67-1209';
 var DEFAULT_API_BASE = 'https://api.replow.org';
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';
@@ -39,7 +39,7 @@ var playHistory = [];
 var ICON = {
   play:'<svg viewBox="0 0 24 24"><path d="M7 6.5v11a1.5 1.5 0 0 0 2.3 1.3l8.5-5.5a1.5 1.5 0 0 0 0-2.6L9.3 5.2A1.5 1.5 0 0 0 7 6.5z" fill="currentColor"/></svg>',
   pause:'<svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.5" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.5" fill="currentColor"/></svg>',
-  lyric:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 6.5h11M4 12h16M4 17.5h8"/></svg>',
+  next:'<svg viewBox="0 0 24 24"><path d="M6.5 6.6v10.8a1.5 1.5 0 0 0 2.3 1.28l7.6-5.4a1.5 1.5 0 0 0 0-2.56L8.8 5.32A1.5 1.5 0 0 0 6.5 6.6z" fill="currentColor"/><rect x="17.1" y="4.8" width="2.8" height="14.4" rx="1.4" fill="currentColor"/></svg>',  lyric:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 6.5h11M4 12h16M4 17.5h8"/></svg>',
   image:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 15.5l-5-5L5 20"/></svg>',
   trash:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>',
   loop:'<svg class="ic" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 12V9.5A3.5 3.5 0 0 1 7 6h13.5"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12v2.5a3.5 3.5 0 0 1-3.5 3.5H3.5"/></svg>',

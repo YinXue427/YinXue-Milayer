@@ -2396,20 +2396,32 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
   background: rgba(30, 30, 35, .78);
   border: 0;                                   /* 用 inset 描边代替 border，保证内部封面能铺满整圆 */
   border-radius: 24px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 18px 48px rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 20px 50px rgba(0, 0, 0, .5);  /* 与 .mini 同参 */
   cursor: pointer;
   will-change: left, top, width, height, border-radius;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* settled 与 .mini 完全同参，避免展开收尾时模糊度跳变 */
 .mini-orb.is-settled {
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
-  backdrop-filter: blur(28px) saturate(170%);
-  background: rgba(30, 30, 35, .62);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  background: rgba(30, 30, 35, .6);
+}
+/* 描边单独一层，画在封面之上（inset shadow 会被子元素盖住） */
+.mini-orb::after {
+  content: ''; position: absolute; inset: 0; z-index: 4;
+  border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+  transition: box-shadow .3s cubic-bezier(.22,1,.36,1);
 }
 .mini-orb.is-collapsed {
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 12px 34px rgba(0, 0, 0, .5);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .5);
+}
+.mini-orb.is-collapsed::after {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .72),
+              inset 0 1px 0 rgba(255, 255, 255, .35);
 }
 .mini-orb .orb-cover {
   position: absolute;
@@ -2435,17 +2447,13 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .mini-orb .orb-acts {
-  position: absolute; overflow: hidden; display: flex; align-items: center; gap: 6px;
+  position: absolute; overflow: hidden; display: flex; align-items: center;
+  gap: 16px;                       /* 与 .mini 的父级 gap 一致 */
   justify-content: flex-end;
 }
-.mini-orb .orb-btn {
-  width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, .10); color: #fff;
-  display: grid; place-items: center; cursor: pointer;
-  transition: background .18s ease, transform .18s ease;
-}
-.mini-orb .orb-btn:hover { background: rgba(255, 255, 255, .2); }
-.mini-orb .orb-btn:active { transform: scale(.92); }
+/* 复用全局 .icon-btn 的外观，只是不参与布局弹性 */
+.mini-orb .orb-btn { flex: none; }
+.mini-orb .orb-btn:active { transform: scale(.94); }
 .mini-orb .orb-btn svg { width: 20px; height: 20px; }
 .mini-orb.is-collapsed .orb-acts,
 .mini-orb.is-collapsed .orb-meta { opacity: 0; pointer-events: none; }

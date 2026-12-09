@@ -47,8 +47,8 @@ var MiniOrb = (function () {
         '<div class="orb-artist" id="orbArtist">—</div>' +
       '</div>' +
       '<div class="orb-acts">' +
-        '<button class="orb-btn" id="orbPlay" aria-label="播放/暂停"></button>' +
-        '<button class="orb-btn" id="orbNext" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M6 5.5v13L14.5 12z" fill="currentColor"/><rect x="16.6" y="5.5" width="2.6" height="13" rx="1.2" fill="currentColor"/></svg></button>' +
+        '<button class="icon-btn orb-btn" id="orbPlay" aria-label="播放/暂停"></button>' +
+        '<button class="icon-btn orb-btn" id="orbNext" aria-label="下一首">' + (ICON.next || '') + '</button>' +
       '</div>';
     document.body.appendChild(el);
 
@@ -91,9 +91,10 @@ var MiniOrb = (function () {
     if (mn && nameEl) nameEl.textContent = mn.textContent;
     if (ma && artistEl) artistEl.textContent = ma.textContent;
     var playing = typeof audio !== 'undefined' && !audio.paused;
-    if (playBtn) playBtn.innerHTML = playing
-      ? '<svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1.6" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.6" fill="currentColor"/></svg>'
-      : '<svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg>';
+    /* 与 mini 条共用同一套图标，展开收尾时才不会突变 */
+    if (playBtn && typeof ICON !== 'undefined') {
+      playBtn.innerHTML = playing ? ICON.pause : ICON.play;
+    }
   }
 
   /* ---------- 几何 ---------- */
@@ -168,6 +169,32 @@ var MiniOrb = (function () {
     node.style.opacity = v;
   }
 
+  /* ---------- mini 的软隐藏 ----------
+     关键：不要把 mini 从渲染树里摘掉（原来 remove('show') 会把它移到屏幕下方，
+     再显示时 backdrop-filter 要整层重建，交接那一帧就会"闪"一下）。
+     这里只把 opacity 压到 0，位置和合成层都留在原地，
+     orb 从它上面浮起、落回时它瞬显，逐像素连续。 */
+  function hideMiniSoft() {
+    var m = mini();
+    if (!m) return;
+    m.style.transition = 'none';
+    m.classList.add('show');
+    m.style.opacity = '0';
+    m.style.pointerEvents = 'none';
+    void m.offsetWidth;
+  }
+
+  function restoreMini() {
+    var m = mini();
+    if (!m) return;
+    m.style.transition = 'none';
+    m.classList.add('show');
+    m.style.opacity = '';
+    m.style.pointerEvents = '';
+    void m.offsetWidth;
+    m.style.transition = '';
+  }
+
   /* ---------- 状态切换 ---------- */
   function collapse() {
     if (busy || mode === 'collapsed') return;
@@ -191,10 +218,7 @@ var MiniOrb = (function () {
     setOpacity(meta, 1, false);
     setOpacity(acts, 1, false);
 
-    m.style.transition = 'none';
-    m.classList.remove('show');
-    void m.offsetWidth;
-    m.style.transition = '';
+    hideMiniSoft();
 
     void el.offsetWidth;               /* 起点落地 */
 
@@ -223,13 +247,8 @@ var MiniOrb = (function () {
     if (!m) return;
     busy = true;
 
-    /* mini 现在是隐藏态（transform 下移 100px），临时显示来量真实落点 */
-    m.style.transition = 'none';
-    m.classList.add('show');
+    /* mini 一直留在原位（只是 opacity 0），可直接量真实落点 */
     var g = expandedGeom();
-    m.classList.remove('show');
-    void m.offsetWidth;
-    m.style.transition = '';
 
     el.classList.remove('is-settled');
     sync();
@@ -241,13 +260,17 @@ var MiniOrb = (function () {
       el.classList.remove('is-collapsed');
 
       setTimeout(function () {
-        /* 落点与 mini 完全重合：先显示 mini，再撤 orb，视觉上不会有第二段动画 */
-        m.style.transition = 'none';
-        m.classList.add('show');
+        /* 落点与 mini 逐像素重合：同一个合成层里瞬显 mini、撤掉 orb，
+           中间不留空白帧，也没有模糊重建 */
+        m.style.opacity = '';
+        m.style.pointerEvents = '';
         void m.offsetWidth;
-        m.style.transition = '';
         el.style.display = 'none';
+        el.style.transition = 'none';
+        el.style.opacity = '1';
         el.classList.remove('is-collapsed');
+        m.style.transition = '';
+        m.style.opacity = '';
         mode = 'expanded';
         busy = false;
       }, DUR + 20);
@@ -258,8 +281,7 @@ var MiniOrb = (function () {
   function onEnterPlayer() {
     if (!el) return;
     if (mode === 'collapsed') {
-      var m = mini();
-      if (m) m.classList.add('show');
+      restoreMini();
       el.style.display = 'none';
       el.style.transition = 'none';
       mode = 'expanded';
@@ -271,8 +293,7 @@ var MiniOrb = (function () {
   function reset() {
     if (!el) return;
     if (mode === 'collapsed') {
-      var m = mini();
-      if (m) m.classList.add('show');
+      restoreMini();
       el.style.display = 'none';
       el.style.transition = 'none';
       mode = 'expanded';
