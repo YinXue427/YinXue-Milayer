@@ -46,6 +46,14 @@ var ZoomTransition = (function () {
       + ' scale(' + sx + ',' + sy + ')';
   }
 
+  /* 视口矩形 → 目标元素的 inset 裁切（圆角随起点走） */
+  function insetFromRect(r, outer, radius) {
+    var c = function (v) { return Math.max(0, Math.round(v)); };
+    return 'inset(' + c(r.top - outer.top) + 'px ' + c(outer.right - r.right) + 'px '
+      + c(outer.bottom - r.bottom) + 'px ' + c(r.left - outer.left) + 'px round '
+      + Math.max(0, Math.round(radius || 0)) + 'px)';
+  }
+
   /* 一块"玻璃壳"：起手时与迷你播放条同形（24 圆角、1px 内描边、半透明底），
      随面板扩张同时化开，于是看到的是"这条玻璃长成整页"，而不是内容凭空出现 */
   function makeShell(pv) {
@@ -235,5 +243,188 @@ var ZoomTransition = (function () {
     return true;
   }
 
-  return { open: open, close: close, canAnimate: ready };
+  /* =========================================================
+     通用二级页转场：卡片 / 列表行 → 整页（detail / artist / 设置 / 关于 / 开发者）
+     与播放器同一套思路：裁可见区域（clip-path），不缩放内容，
+     所以是从被点的那个方块"长成"整页，文字不会被拉糊。
+     ========================================================= */
+  var SRC_SEL = '.card, .my-tool-row, .a-album-card, .a-mv-card';
+  var srcEl = null, srcRect = null, srcRadius = 18, lastSrc = null;
+
+  function captureFrom(e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var el = t.closest(SRC_SEL);
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    if (r.width < 12 || r.height < 12) return;
+    var rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 18;
+    srcEl = el;
+    srcRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    srcRadius = Math.min(rad, 28);
+  }
+  if (document.addEventListener) document.addEventListener('pointerdown', captureFrom, true);
+
+  /* 起点：本次点击的方块；没有就用上一次（返回时复用） */
+  function snapSource(useLast) {
+    if (srcRect) {
+      var s0 = { left: srcRect.left, top: srcRect.top, width: srcRect.width, height: srcRect.height, radius: srcRadius, el: srcEl };
+      return s0;
+    }
+    if (!useLast || !lastSrc) return null;
+    /* 列表可能滚动过：优先用元素当前真实位置 */
+    var el = lastSrc.el;
+    if (el && el.isConnected) {
+      var r = el.getBoundingClientRect();
+      if (r.width > 12 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight) {
+        return { left: r.left, top: r.top, width: r.width, height: r.height, radius: lastSrc.radius, el: el };
+      }
+    }
+    return { left: lastSrc.left, top: lastSrc.top, width: lastSrc.width, height: lastSrc.height, radius: lastSrc.radius, el: el };
+  }
+
+  function pickFade(el, sel) {
+    var out = [];
+    (sel || []).forEach(function (q) {
+      var n = el.querySelector(q);
+      if (n) out.push(n);
+    });
+    return out;
+  }
+
+  function killShells(el) {
+    var shells = el.querySelectorAll('.zoom-shell');
+    for (var i = 0; i < shells.length; i++) shells[i].remove();
+  }
+
+  function releasePanel(el, fade) {
+    el.style.transition = '';
+    el.style.clipPath = '';
+    el.style.transform = '';
+    el.style.opacity = '';
+    el.style.visibility = '';
+    killShells(el);
+    (fade || []).forEach(function (n) {
+      n.style.transition = '';
+      n.style.opacity = '';
+      n.style.transform = '';
+    });
+    busy = false;
+    document.body.classList.remove('zoom-playing');
+  }
+
+  /* opts: { prepare:fn, fade:[selector], radius, dur } */
+  function openPanel(el, opts) {
+    opts = opts || {};
+    if (!el) return false;
+    var s = snapSource(false);
+    if (!s) return false;
+    if (!ready()) return false;
+    if (!clipSupported()) return false;
+
+    srcEl = null; srcRect = null;
+    lastSrc = s;
+    busy = true;
+    document.body.classList.add('zoom-playing');
+
+    /* 先摆成一个"藏着"的状态，prepare 里加 .on 也不会闪 */
+    el.style.transition = 'none';
+    el.style.transform = 'none';
+    el.style.opacity = '0';
+    el.style.visibility = 'visible';
+
+    var fade = pickFade(el, opts.fade);
+    fade.forEach(function (n) { n.style.transition = 'none'; n.style.opacity = '0'; });
+
+    if (typeof opts.prepare === 'function') opts.prepare();
+
+    var tr = el.getBoundingClientRect();
+    var radius = opts.radius != null ? opts.radius : s.radius;
+    el.style.opacity = '1';
+    el.style.clipPath = insetFromRect(s, tr, radius);
+
+    var shell = makeShell(el);
+    shell.style.transition = 'none';
+    shell.style.opacity = '1';
+    shell.style.borderRadius = radius + 'px';
+
+    void el.offsetWidth;
+
+    var dur = opts.dur || DUR;
+    requestAnimationFrame(function () {
+      el.style.transition = 'clip-path ' + dur + 'ms ' + EASE;
+      requestAnimationFrame(function () {
+        el.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
+
+        shell.style.transition = 'border-radius ' + dur + 'ms ' + EASE + ', opacity 280ms ease 150ms';
+        shell.style.borderRadius = '0px';
+        shell.style.opacity = '0';
+
+        fade.forEach(function (n) {
+          n.style.transition = 'opacity 260ms ease 130ms';
+          n.style.opacity = '1';
+        });
+
+        setTimeout(function () { releasePanel(el, fade); }, dur + 80);
+      });
+    });
+    return true;
+  }
+
+  /* opts: { finalize:fn, fade:[selector], hide:'hidden'|'', dur } */
+  function closePanel(el, opts) {
+    opts = opts || {};
+    if (!el) return false;
+    if (el.style.display === 'none') return false;
+    if (!clipSupported() || reduced()) return false;
+    var live = (el.classList.contains('on')) || el.style.visibility === 'visible';
+    if (!live) return false;
+
+    var s = snapSource(true);
+    if (!s) return false;
+
+    busy = true;
+    document.body.classList.add('zoom-playing');
+
+    el.style.transition = 'none';
+    el.style.transform = 'none';
+    el.style.opacity = '1';
+    el.style.visibility = 'visible';
+    el.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
+
+    var fade = pickFade(el, opts.fade);
+    fade.forEach(function (n) { n.style.transition = 'opacity 200ms ease'; n.style.opacity = '0'; });
+
+    var shell = makeShell(el);
+    shell.style.transition = 'none';
+    shell.style.opacity = '0';
+    shell.style.borderRadius = '0px';
+
+    void el.offsetWidth;
+
+    var dur = opts.dur || DUR;
+    requestAnimationFrame(function () {
+      el.style.transition = 'clip-path ' + dur + 'ms ' + EASE;
+      requestAnimationFrame(function () {
+        var tr = el.getBoundingClientRect();
+        el.style.clipPath = insetFromRect(s, tr, s.radius);
+
+        shell.style.transition = 'border-radius ' + dur + 'ms ' + EASE + ', opacity 240ms ease 90ms';
+        shell.style.borderRadius = s.radius + 'px';
+        shell.style.opacity = '1';
+
+        setTimeout(function () {
+          /* 先压成不可见再切状态，避免清 clip 时闪一帧全屏 */
+          el.style.transition = 'none';
+          el.style.opacity = '0';
+          if (opts.hide === 'hidden') el.style.visibility = 'hidden';
+          if (typeof opts.finalize === 'function') opts.finalize();
+          releasePanel(el, fade);
+        }, dur);
+      });
+    });
+    return true;
+  }
+
+  return { open: open, close: close, canAnimate: ready, openPanel: openPanel, closePanel: closePanel, capture: captureFrom };
 })();

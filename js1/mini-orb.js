@@ -250,7 +250,8 @@ var MiniOrb = (function () {
     /* mini 一直留在原位（只是 opacity 0），可直接量真实落点 */
     var g = expandedGeom();
 
-    el.classList.remove('is-settled');
+    /* 不摘 is-settled：展开全程保持与 mini 相同的毛玻璃与底色，
+       否则回弹到一半时背景会突然变实、变深，看起来像"颜色跳一下" */
     sync();
 
     requestAnimationFrame(function () {

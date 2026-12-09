@@ -14,12 +14,33 @@ function markMoving(ms) {
   }, ms || 460);
 }
 
-/* 视图切换的包装：mini ↔ 播放器走 zoom 转场，其余情况直接切 */
+/* 视图切换的包装：
+   · mini ↔ 播放器：zoom 转场
+   · 卡片 → 歌单/专辑/歌手页：从被点的方块长成整页，返回时收回那块
+   · 其余情况直接切 */
 function setView(name) {
   var z = window.ZoomTransition;
   if (z && z.canAnimate && z.canAnimate()) {
     try {
       if (name === 'player' && z.open()) return;
+
+      if (name === 'detail' || name === 'artist') {
+        var ve = document.getElementById(name === 'detail' ? 'detailView' : 'artistView');
+        if (ve && !ve.classList.contains('on') && z.openPanel(ve, {
+          prepare: function () { setViewRaw(name); },
+          fade: ['.detail-scroll', '.artist-scroll']
+        })) return;
+      }
+
+      if (name === 'lib') {
+        var fromEl = document.querySelector('#detailView.on, #artistView.on');
+        if (fromEl && z.closePanel(fromEl, {
+          finalize: function () { setViewRaw('lib'); },
+          fade: ['.detail-scroll', '.artist-scroll'],
+          hide: 'hidden'
+        })) return;
+      }
+
       if (name !== 'player' && z.close(name)) return;
     } catch (e) { /* 动画失败就退回硬切，不阻塞交互 */ }
   }
@@ -46,7 +67,7 @@ function setViewRaw(name) {
   if (name === 'player') {
     /* 从设置/关于里的迷你播放器进入播放页时，先收起子页面，
        否则退出播放页会停在设置上 */
-    if (typeof closeMySubView === 'function') closeMySubView();
+    if (typeof closeMySubView === 'function') closeMySubView(true);
     mini.classList.remove('show');
     requestAnimationFrame(()=>{ if(lyricIdx>=0) scrollToLine(lyricIdx, currentGlobalOffset); else centerFirst(currentGlobalOffset); });
   } else {
@@ -81,7 +102,7 @@ function switchTab(index) {
   // 从歌单详情 / 歌手页切 tab：直接回到 tab 首页，不保留上次打开的详情
   if (detailView.classList.contains('on') || artistView.classList.contains('on')) setView('lib');
   // 设置 / 关于子页同理，切 tab 视为离开
-  if (typeof closeMySubView === 'function' && $('mySubView') && $('mySubView').classList.contains('on')) closeMySubView();
+  if (typeof closeMySubView === 'function' && $('mySubView') && $('mySubView').classList.contains('on')) closeMySubView(true);
   currentTabIndex = index;
   navTabs.forEach((t, i) => t.classList.toggle('active', i === index));
 
@@ -127,7 +148,8 @@ function switchTab(index) {
 }
 
 /* ---------- 我的 → 设置 / 关于 子视图 ---------- */
-function openMySubView(type) {
+/* 真正的状态切换（无动画）；动画由下面的 openMySubView 包一层 */
+function openMySubViewRaw(type) {
   const sub = $('mySubView');
   if (!sub) return;
   const settings = $('mySubSettings');
@@ -148,10 +170,43 @@ function openMySubView(type) {
   document.body.classList.add('subview-open');
 }
 
-function closeMySubView() {
+function closeMySubViewRaw() {
   const sub = $('mySubView');
   if (sub) sub.classList.remove('on');
   document.body.classList.remove('subview-open');
+}
+
+/* 设置 / 关于 / 开发者：从被点的那一行长成整页 */
+function openMySubView(type) {
+  const sub = $('mySubView');
+  if (!sub || sub.classList.contains('on')) return;
+  const z = window.ZoomTransition;
+  if (z && z.openPanel && !document.body.classList.contains('zoom-playing') && z.canAnimate && z.canAnimate()) {
+    try {
+      if (z.openPanel(sub, {
+        prepare: () => openMySubViewRaw(type),
+        fade: ['.my-subview-head', '.my-subview-body'],
+        radius: 16
+      })) return;
+    } catch (e) { /* 退回硬切 */ }
+  }
+  openMySubViewRaw(type);
+}
+
+function closeMySubView(instant) {
+  const sub = $('mySubView');
+  if (!sub || !sub.classList.contains('on')) return;
+  const z = window.ZoomTransition;
+  if (!instant && z && z.closePanel) {
+    try {
+      if (z.closePanel(sub, {
+        finalize: () => closeMySubViewRaw(),
+        fade: ['.my-subview-head', '.my-subview-body'],
+        hide: 'hidden'
+      })) return;
+    } catch (e) { /* 退回硬切 */ }
+  }
+  closeMySubViewRaw();
 }
 
 navTabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(i)));
