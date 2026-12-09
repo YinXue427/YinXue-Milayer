@@ -9,9 +9,25 @@ async function playSong(i, openUI, startAt, noFade) {
   cur = i;
   
   if (bgMode === 'random') currentRandomBgUrl = `https://api.yppp.net/pc.php?t=${Date.now()}`;
-  updateNowPlaying();
+
+  /* 切歌时 UI 分两拍换：先换文字/图标（便宜，立刻响应），
+     封面与背景（换大图 + 重算毛玻璃）、歌词渲染都推到下一帧，
+     避免交叉交接那一瞬间主线程被一起堵住，听起来"卡一下" */
+  updateNowPlayingText();
   if (openUI) setView('player');
-  renderLyrics(); refreshAllGrids();
+  if (window.markMoving) markMoving(620);       /* 换歌期间临时关毛玻璃 */
+  requestAnimationFrame(function () {
+    if (cur !== i) return;
+    updateNowPlayingCover();
+    renderLyrics();
+  });
+  /* 背景（全屏大图 + 毛玻璃重算）最贵，单独再晚一拍，
+     躲开交接那一下，视觉上只是延迟 0.4 秒换背景，几乎察觉不到 */
+  setTimeout(function () {
+    if (cur !== i) return;
+    var sg = songs[i];
+    updateGlobalBg(sg && sg.cover);
+  }, 400);
 
   if (song.source === 'netease' && !song.url) {
     if (song.loading) return; 
@@ -69,22 +85,24 @@ function scheduleGridRefresh() {
   _gridRefreshTimer = setTimeout(function () {
     _gridRefreshTimer = null;
     refreshAllGrids();
-  }, 90);
+  }, 180);
 }
 
-function updateNowPlaying(){
+function updateNowPlayingText(){
   const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
-  const name = s ? s.name : '未播放';
-  const artist = s ? s.artist : '网易云音乐';
+  $('sideName').textContent = s ? s.name : '未播放';
+  $('sideArtist').textContent = s ? s.artist : '网易云音乐';
+  $('miniName').textContent = s ? s.name : '未播放';
+  $('miniArtist').textContent = s ? s.artist : '网易云音乐';
+  $('outroCredit').textContent = s ? `${s.name} - ${s.artist}` : '';
+  MediaSession.update(s);
+  if (typeof syncLikeBtn === 'function') syncLikeBtn();
+}
+
+function updateNowPlayingCover(){
+  const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
   const cov = s && s.cover;
 
-  $('sideName').textContent = name;
-  $('sideArtist').textContent = artist;
-  $('miniName').textContent = name;
-  $('miniArtist').textContent = artist;
-  $('outroCredit').textContent = s ? `${s.name} - ${s.artist}` : '';
-
-  updateGlobalBg(cov);
   $('coverImg').style.backgroundImage = cov ? `url("${cov}")` : '';
   $('coverFallback').style.display = cov ? 'none' : 'grid';
 
@@ -92,10 +110,19 @@ function updateNowPlaying(){
   mc.style.backgroundImage = cov ? `url("${cov}")` : '';
   mc.innerHTML = cov ? '' : '<svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
   if (!playerView.classList.contains('on') && s) mini.classList.add('show');
-  
+
   updateResumeCard();
-  MediaSession.update(s);
-  if (typeof syncLikeBtn === 'function') syncLikeBtn();
+}
+
+function updateNowPlayingArt(){
+  const s = (cur >= 0 && cur < songs.length) ? songs[cur] : null;
+  updateNowPlayingCover();
+  updateGlobalBg(s && s.cover);
+}
+
+function updateNowPlaying(){
+  updateNowPlayingText();
+  updateNowPlayingArt();
 }
 
 function syncPlayIcon(){

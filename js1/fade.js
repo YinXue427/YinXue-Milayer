@@ -89,6 +89,15 @@ var Fade = (function () {
 
   function warm(s) {
     ensurePre();
+    /* 顺手把下一首封面解码到内存，交接后换背景时不用现解码，少一次卡顿 */
+    if (s.cover) {
+      try {
+        var im = new Image();
+        im.decoding = 'async';
+        im.src = s.cover;
+        if (im.decode) im.decode().catch(function () {});
+      } catch (e) {}
+    }
     var key = String(s.nid != null ? s.nid : s.id) + '|' + s.url;
     if (preKey === key) return;
     preKey = key;
