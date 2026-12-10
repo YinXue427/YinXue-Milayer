@@ -108,6 +108,9 @@ function setViewRaw(name, opts) {
 
   // 进入全屏播放器时，右下角圆形按钮直接收摊（不要动画）
   if (name === 'player' && window.MiniOrb) MiniOrb.onEnterPlayer();
+  // 视图切换后重算 mini / 圆钮该不该出现（遥控器模式 / 播放页 / 子页）
+  if (window.MiniOrb && MiniOrb.applyPolicy) setTimeout(() => MiniOrb.applyPolicy(), 0);
+  if (window.RemoteMode && RemoteMode.isOn()) setTimeout(() => RemoteMode.refocus(), 380);
 }
 
 var navTabs = document.querySelectorAll('.nav-tab');
@@ -116,7 +119,7 @@ var navIndicator = $('navIndicator');
 
 function switchTab(index) {
   markMoving(460);
-  if (window.MiniOrb && MiniOrb.isCollapsed()) MiniOrb.reset();
+  if (window.MiniOrb && MiniOrb.applyPolicy) MiniOrb.applyPolicy();
   // 从歌单详情 / 歌手页切 tab：直接回到 tab 首页，不保留上次打开的详情
   /* 切 tab 时直接切视图，不跑反向转场：否则面板收缩会和 tab 交叉淡变同时发生 */
   if (detailView.classList.contains('on') || artistView.classList.contains('on')) setViewRaw('lib');
@@ -180,19 +183,21 @@ function openMySubViewRaw(type) {
   const title = $('mySubTitle');
   if (title) title.textContent = type === 'about' ? '关于' : (type === 'dev' ? '开发者' : '设置');
   sub.querySelectorAll('.my-subview-body').forEach(b => { b.scrollTop = 0; });
-  // 有迷你播放器时底部留出它的高度，避免内容被压住
-  sub.classList.toggle('has-mini', !!($('mini') && $('mini').classList.contains('show')));
+  // 设置 / 关于页不显示播放器（用户要求），也就不需要底部留白
+  sub.classList.remove('has-mini');
   // 兜底：老浏览器不支持 overflow:clip 时，聚焦会把 .app 滚动 100px，导致迷你播放器错位
   const appBox = document.querySelector('.app');
   if (appBox && appBox.scrollTop) appBox.scrollTop = 0;
   sub.classList.add('on');
   document.body.classList.add('subview-open');
+  if (window.RemoteMode && RemoteMode.isOn()) setTimeout(() => RemoteMode.refocus(), 360);
 }
 
 function closeMySubViewRaw() {
   const sub = $('mySubView');
   if (sub) sub.classList.remove('on');
   document.body.classList.remove('subview-open');
+  if (window.MiniOrb && MiniOrb.applyPolicy) setTimeout(() => MiniOrb.applyPolicy(), 0);
 }
 
 /* 设置 / 关于 / 开发者：从被点的那一行长成整页 */

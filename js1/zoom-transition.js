@@ -94,7 +94,7 @@ var ZoomTransition = (function () {
       for (var i = 0; i < shells.length; i++) shells[i].remove();
     }
     busy = false;
-    el.classList.remove('zoom-arming');
+    pv.classList.remove('zoom-arming');
     document.body.classList.remove('zoom-playing');
   }
 

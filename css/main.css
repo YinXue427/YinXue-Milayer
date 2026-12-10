@@ -2677,3 +2677,46 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
 .zs-cover::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.4) 40%,transparent 75%);opacity:0;transition:opacity 220ms linear}
 .zs-cover.grad-on::after{opacity:1}
 .zs-txt{position:absolute;white-space:nowrap;transform-origin:0 0;will-change:transform;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+
+/* ============================================================
+   遥控器模式 v2 + 播放器显隐策略
+   ------------------------------------------------------------
+   focus-ring 重做：位置/尺寸由 JS 每帧弹簧写入（transform + width/height），
+   所以这里绝不能给 transform / width / height 留过渡，否则会和逐帧写入
+   打架，光环会一顿一顿地抖。只保留描边脉冲和显隐的过渡。
+   描边用「内黑 + 中白 + 外黑」三圈：白底（侧栏选中项）和白卡上都看得见。
+   ============================================================ */
+.focus-ring {
+  position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none;
+  opacity: 0; width: 0; height: 0;
+  transform-origin: 0 0;
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, .55),
+    0 0 0 2.5px rgba(255, 255, 255, .98),
+    0 0 0 5.5px rgba(0, 0, 0, .42),
+    0 16px 44px rgba(0, 0, 0, .45);
+  transition: box-shadow .18s cubic-bezier(.2,0,0,1), opacity .16s linear;
+  will-change: transform, width, height;
+}
+.focus-ring.show { opacity: 1; }
+.focus-ring.hit {
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, .45),
+    0 0 0 5px rgba(255, 255, 255, 1),
+    0 0 0 9px rgba(0, 0, 0, .38),
+    0 16px 44px rgba(0, 0, 0, .45);
+}
+
+/* 遥控器模式：不显示 mini 条，只留右下角的圆 */
+body.remote-mode #mini { display: none !important; }
+/* 遥控器模式下所有滚动都瞬时，避免焦点环追在半路 */
+body.remote-mode * { scroll-behavior: auto !important; }
+body.remote-mode :focus { outline: none !important; }
+body.remote-mode .card:hover { transform: none !important; }
+
+/* 设置 / 关于 / 开发者子页：完全不显示播放器 */
+body.subview-open #mini,
+body.subview-open #miniOrb { display: none !important; }
+
+/* 全屏播放器：圆钮也不该浮在歌词上 */
+body.player-open #miniOrb { display: none !important; }

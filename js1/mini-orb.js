@@ -302,8 +302,55 @@ var MiniOrb = (function () {
     }
   }
 
+  /* ---------- 遥控器模式：强制收成圆 ----------
+     遥控器没有鼠标，mini 条太宽、内部按钮太小，用圆钮 + 焦点环才操作得了。
+     这里不走 collapse() 的 460ms 形变：开关一瞬间完成，避免 busy 竞态。 */
+  function forceCollapse() {
+    if (playerOn()) return;
+    if (typeof cur === 'undefined' || cur < 0) return;
+    if (!build()) return;
+    if (mode === 'collapsed') { el.style.display = 'block'; return; }
+
+    sync();
+    mode = 'collapsed';
+    busy = false;
+    el.style.transition = 'none';
+    el.style.display = 'block';
+    el.style.opacity = '1';
+    applyGeom(collapsedGeom(), false);
+    setOpacity(meta, 0, false);
+    setOpacity(acts, 0, false);
+    el.classList.add('is-collapsed', 'is-settled');
+    hideMiniSoft();
+  }
+
+  function forceExpand() {
+    if (!el) return;
+    if (mode !== 'collapsed') return;
+    restoreMini();
+    el.style.transition = 'none';
+    el.style.display = 'none';
+    el.style.opacity = '1';
+    el.classList.remove('is-collapsed', 'is-settled');
+    mode = 'expanded';
+    busy = false;
+  }
+
+  /* 统一策略：遥控器 → 圆；播放页 → 全隐；设置/关于 → 全隐（CSS 负责） */
+  function applyPolicy() {
+    var rm = !!(window.RemoteMode && RemoteMode.isOn());
+    if (playerOn()) {
+      if (el) { el.style.display = 'none'; }
+      return;
+    }
+    if (rm) forceCollapse();
+    else if (mode === 'collapsed') forceExpand();
+  }
+
   /* ---------- 滚动监听 ---------- */
   function onScroll(e) {
+    /* 遥控器模式下圆钮常驻，不跟随滚动展开 */
+    if (window.RemoteMode && RemoteMode.isOn()) return;
     var t = e.target;
     if (!t || typeof t.scrollTop !== 'number') return;
     if (t === document || t === window) return;
@@ -320,7 +367,10 @@ var MiniOrb = (function () {
 
   function bind() {
     document.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', function () { if (mode === 'collapsed') reset(); });
+    window.addEventListener('resize', function () {
+      if (window.RemoteMode && RemoteMode.isOn()) { applyPolicy(); return; }
+      if (mode === 'collapsed') reset();
+    });
     /* 播放/暂停状态变化时，圆按钮里的图标要跟着换 */
     var a = (typeof audio !== 'undefined') ? audio : document.getElementById('audio');
     if (a) {
@@ -340,6 +390,9 @@ var MiniOrb = (function () {
     expand: expand,
     reset: reset,
     onEnterPlayer: onEnterPlayer,
+    applyPolicy: applyPolicy,
+    forceCollapse: forceCollapse,
+    forceExpand: forceExpand,
     sync: sync,
     isCollapsed: function () { return mode === 'collapsed'; }
   };
