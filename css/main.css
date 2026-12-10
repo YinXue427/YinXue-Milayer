@@ -88,11 +88,11 @@
     position:absolute;inset:0;display:flex;flex-direction:column;
     opacity:0;pointer-events:none;
     transition:opacity .35s ease, transform .45s cubic-bezier(.22,1,.36,1);
-    z-index:2; will-change: transform, opacity;
+    z-index:2; will-change: opacity;
   }
-  #libView{transform:scale(.98);overflow:hidden;padding:0;display:block;}
+  #libView{overflow:hidden;padding:0;display:block;}
   #libView.on{opacity:1;pointer-events:auto;transform:none}
-  #playerView{transform:translateY(30px) scale(.98);z-index:20;overflow:hidden;background:transparent}
+  #playerView{transform:translateY(30px) scale(.98);z-index:20;overflow:hidden;background:transparent;will-change:transform,opacity}
   #playerView.on{opacity:1;pointer-events:auto;transform:none}
 
   /* 隐藏视图必须彻底不接收事件：
@@ -2376,14 +2376,6 @@ body.zoom-playing #mini { transition: none !important; }
 /* 转场每一帧下面的内容都在变，迷你条的毛玻璃要跟着重算模糊；
    它有自己的底色，飞行这 400ms 先关掉，肉眼几乎看不出差别，帧率差别很大 */
 body.zoom-playing #mini { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-/* 侧栏/顶栏背后的内容在飞行中是逐帧变化的，毛玻璃每帧都要重新采样；
-   这两块面积最大。飞行那 400ms 换成同色调的实底，观感几乎一致、帧率差别很大 */
-body.zoom-playing .sidebar,
-body.zoom-playing #libView > .navbar {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  background-color: rgba(17,18,22,.86) !important;
-}
 body.zoom-playing #playerView .cover-card { box-shadow: none !important; }
 body.zoom-playing #playerView .cover-card::after { opacity: .35; }
 

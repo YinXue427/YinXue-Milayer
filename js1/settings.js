@@ -114,6 +114,38 @@ function getRandomBgUrl() {
   return currentRandomBgUrl;
 }
 
+
+/* 换背景是瞬变（CSS 变量），落定那一刻整片背景会"啪"地换一张。
+   拿一层影子顶住旧图、和新图交叉淡变，眼睛看到的是渐变。 */
+function crossfadeBg(url) {
+  var bg = document.getElementById('bgLayer');
+  var gh = document.getElementById('bgGhost');
+  var root = document.documentElement;
+  if (!url) return;
+  var cur = '';
+  try { cur = bg ? (bg.style.backgroundImage || getComputedStyle(bg).backgroundImage) : ''; } catch (e) { }
+  if (!bg || !gh || !cur || cur === 'none' || cur.indexOf('url(') !== 0) {
+    root.style.setProperty('--current-bg', url);
+    return;
+  }
+  gh.style.transition = 'none';
+  gh.style.backgroundImage = cur;
+  gh.style.opacity = '0.6';
+  root.style.setProperty('--current-bg', url);
+  bg.style.transition = 'none';
+  bg.style.opacity = '0';
+  void bg.offsetWidth;
+  var ease = 'cubic-bezier(.22,1,.36,1)';
+  bg.style.transition = 'opacity 360ms ' + ease;
+  gh.style.transition = 'opacity 360ms ' + ease;
+  bg.style.opacity = '0.6';
+  gh.style.opacity = '0';
+  setTimeout(function () {
+    gh.style.transition = 'none';
+    gh.style.backgroundImage = 'none';
+  }, 400);
+}
+
 function updateGlobalBg(coverUrl) {
   const fluidCanvas = $('fluidBg');
   
@@ -139,7 +171,7 @@ function updateGlobalBg(coverUrl) {
   else if (bgMode === 'custom' && customBgUrl) finalUrl = `url("${customBgUrl}")`;
   // 随机图通常比专辑封面亮，压一档亮度，保证前景文字对比度
   document.documentElement.style.setProperty('--bg-bright', isRandom ? '0.62' : '1');
-  document.documentElement.style.setProperty('--current-bg', finalUrl);
+  crossfadeBg(finalUrl);
 }
 
 document.querySelectorAll('.bg-mode-btn').forEach(btn => {
