@@ -14,6 +14,15 @@
    ============================================================ */
 
 var ZoomTransition = (function () {
+
+  /* rAF 在后台标签页会被节流甚至完全不跑，转场就会"瞬间切换"或卡在半路；
+     包一层超时兜底，哪边先到用哪边，最多等一帧。 */
+  function raf(fn) {
+    var done = false;
+    var t = setTimeout(function () { if (done) return; done = true; fn(); }, 32);
+    window.requestAnimationFrame(function () { if (done) return; done = true; clearTimeout(t); fn(); });
+  }
+
   var DUR = 460;                                  /* 与 --spring-smooth 的落定时间同量级 */
   var EASE = 'cubic-bezier(.22,1,.36,1)';
   /* 退场曲线：两端平滑，缩回时不会在尾段拖沓（进场减速、退场收住） */
@@ -85,6 +94,7 @@ var ZoomTransition = (function () {
       for (var i = 0; i < shells.length; i++) shells[i].remove();
     }
     busy = false;
+    el.classList.remove('zoom-arming');
     document.body.classList.remove('zoom-playing');
   }
 
@@ -130,10 +140,10 @@ var ZoomTransition = (function () {
 
     void pv.offsetWidth;               /* 强制一帧，让起点真的落地 */
 
-    requestAnimationFrame(function () {
+    raf(function () {
       pv.style.transition = 'clip-path ' + DUR + 'ms ' + EASE;
       if (card && tr) card.style.transition = 'transform ' + DUR + 'ms ' + EASE;
-      requestAnimationFrame(function () {
+      raf(function () {
       pv.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
 
       shell.style.transition = 'border-radius ' + DUR + 'ms ' + EASE + ', opacity 300ms ease 140ms';
@@ -208,10 +218,10 @@ var ZoomTransition = (function () {
     }
     void pv.offsetWidth;
 
-    requestAnimationFrame(function () {
+    raf(function () {
       pv.style.transition = 'clip-path ' + DUR + 'ms ' + EASE;
       if (card && tr && cr && cr.width > 0) card.style.transition = 'transform ' + DUR + 'ms ' + EASE;
-      requestAnimationFrame(function () {
+      raf(function () {
       pv.style.clipPath = insetFor(mr, pr);
 
       shell.style.transition = 'border-radius ' + DUR + 'ms ' + EASE + ', opacity 260ms ease 60ms';
@@ -329,7 +339,7 @@ var ZoomTransition = (function () {
   /* 底板只要一团糊掉的氛围色：直接拿 100×100 的缩略图放大，
      浏览器缩样本就自带模糊，比 filter:blur() 在大图层上每帧重算便宜得多 */
   function lowRes(url) {
-    return url ? url.replace(/([?&])param=\d+y\d+/, '$1param=100y100') : '';
+    return url ? url.replace(/([?&])param=\d+y\d+/, '$1param=40y40') : '';
   }
 
   /* 转场只覆盖内容区，不压住侧边栏：否则动画结束那一刻侧边栏会"跳"出来 */
@@ -487,6 +497,10 @@ var ZoomTransition = (function () {
     el.style.clipPath = '';
     el.style.visibility = 'visible';
 
+    /* 整块先按住：只给具体元素写 inline opacity，遇到带 animation 的父级会被盖掉，
+       加个类用 !important 兜住，飞行中页面的封面/标题/正文一定不露头 */
+    el.classList.add('zoom-arming');
+
     var fade = pickFade(el, opts.fade);
     fade.forEach(function (n) { n.style.transition = 'none'; n.style.opacity = '0'; });
     var land = landingNodes(el);
@@ -501,12 +515,13 @@ var ZoomTransition = (function () {
     /* 起点是行（设置/关于）或卡片已滚出视口：不飞几何，只是淡入 */
     if (!p || p.cardRect.bottom < 0 || p.cardRect.top > window.innerHeight) {
       void el.offsetWidth;
-      requestAnimationFrame(function () {
+      raf(function () {
         el.style.transition = 'opacity 280ms ease, transform 320ms ' + EASE;
         el.style.opacity = '1';
         fade.forEach(function (n) { n.style.transition = 'opacity 240ms ease 120ms'; n.style.opacity = '1'; });
         land.forEach(function (n) { n.style.transition = 'opacity 240ms ease 120ms'; n.style.opacity = '1'; });
         setTimeout(function () {
+          el.classList.remove('zoom-arming');
           releasePanel(el, fade, opts.after);
           land.forEach(function (n) { n.style.opacity = ''; n.style.transition = ''; });
           restoreEntry(entry);
@@ -515,7 +530,8 @@ var ZoomTransition = (function () {
       return true;
     }
 
-    var vp = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var vp = { left: 0, top: 0, width: vw, height: vh };
 
     _ox = stageOffsetX();
     var stage = document.createElement('div');
@@ -528,7 +544,7 @@ var ZoomTransition = (function () {
     plate.style.borderRadius = p.cardRad + 'px';
     var pbg = document.createElement('div');
     pbg.className = 'zs-plate-bg';
-    if (p.url) pbg.style.backgroundImage = 'linear-gradient(rgba(6,6,9,.46),rgba(6,6,9,.46)), url("' + lowRes(p.url) + '")';
+    if (p.url) pbg.style.backgroundImage = 'linear-gradient(rgba(6,6,9,.62),rgba(6,6,9,.62)), url("' + lowRes(p.url) + '")';
     plate.appendChild(pbg);
 
     var cover = document.createElement('div');
@@ -547,22 +563,24 @@ var ZoomTransition = (function () {
     document.body.appendChild(stage);
     p.card.style.visibility = 'hidden';
 
-    void stage.offsetWidth;
+    void stage.offsetWidth;   /* 起点已提交，下面同帧切到目标态，不依赖 rAF（后台标签页 rAF 会被节流） */
 
-    requestAnimationFrame(function () {
+    (function () {
       var m = moveTo(p.cardRect, vp);
       /* 底板只做位移缩放与淡出：1920px 宽的图层每帧改 border-radius
          会强制重新蒙版，是这类转场最容易掉帧的地方 */
       plate.style.transition = 'transform ' + Math.round(dur * 1.06) + 'ms ' + EASE
         + ', opacity ' + Math.round(dur * 0.3) + 'ms ease ' + Math.round(dur * 0.38) + 'ms';
       plate.style.transform = m.css;
+      plate.style.borderRadius = '0px';   /* 瞬跳：此刻它已经被带圆角的封面整块盖住 */
       plate.style.opacity = '0';
 
       var cm = moveTo(p.coverRect, p.tgt.cover);
       cover.style.transition = 'transform ' + dur + 'ms ' + EASE + ', border-radius ' + dur + 'ms ' + EASE;
       cover.style.transform = cm.css;
       cover.style.borderRadius = (p.tgt.rad / cm.s).toFixed(2) + 'px';
-      cover.classList.remove('grad-on');
+      if (cover._gradTimer) clearTimeout(cover._gradTimer);
+      cover._gradTimer = setTimeout(function () { cover.classList.remove('grad-on'); }, Math.round(dur * 0.18));
 
       if (title) {
         title.style.transition = 'transform ' + dur + 'ms ' + EASE;
@@ -586,6 +604,7 @@ var ZoomTransition = (function () {
 
       setTimeout(function () {
         /* 快照让位给真页面：同一帧完成，看不出交接 */
+        el.classList.remove('zoom-arming');
         land.forEach(function (n) { n.style.transition = 'none'; n.style.opacity = '1'; });
         stage.remove();
         p.card.style.visibility = '';
@@ -593,7 +612,7 @@ var ZoomTransition = (function () {
         land.forEach(function (n) { n.style.opacity = ''; n.style.transition = ''; });
         restoreEntry(entry);
       }, dur + 40);
-    });
+    })();
     return true;
   }
 
@@ -605,6 +624,17 @@ var ZoomTransition = (function () {
     if (!el.classList.contains('on')) return false;
     var s = snapSource(true);
     if (!s) return false;
+
+    /* 列表页平时是 scale(.98) 藏着，直接 .on 会让它在 450ms 里慢慢放大，
+       卡片位置全程在变，落点必然对不上。先瞬时摆正再读几何 */
+    var libv0 = document.getElementById('libView');
+    var libWasOn = libv0 && libv0.classList.contains('on');
+    if (libv0 && !libWasOn) {
+      libv0.style.transition = 'none';
+      libv0.classList.add('on');
+      void libv0.offsetWidth;
+    }
+
     var p = cardParts(s.el, el);
     if (!p) return false;
     if (p.cardRect.bottom < -40 || p.cardRect.top > window.innerHeight + 40) return false;
@@ -624,12 +654,7 @@ var ZoomTransition = (function () {
     el.style.willChange = 'opacity';
     el.style.opacity = '1';
 
-    /* 列表先摆到详情页下面（详情页还在，淡出时自然露出来），
-       这样封面飞下去时下面已经有真卡片等着，也不会"啪"地整屏换页 */
-    var libv = document.getElementById('libView');
-    if (libv) libv.classList.add('on');
-
-    requestAnimationFrame(function () {
+    raf(function () {
       _ox = stageOffsetX();
       var stage = document.createElement('div');
       stage.className = 'zoom-stage';
@@ -660,7 +685,7 @@ var ZoomTransition = (function () {
 
       void stage.offsetWidth;
 
-      requestAnimationFrame(function () {
+      raf(function () {
         var cm = moveTo(p.tgt.cover, p.coverRect);
         cover.style.transition = 'transform ' + dur + 'ms ' + ease + ', border-radius ' + dur + 'ms ' + ease;
         cover.style.transform = cm.css;
@@ -699,6 +724,7 @@ var ZoomTransition = (function () {
           el.style.willChange = '';
           releasePanel(el, fade, opts.after);
           land.forEach(function (n) { n.style.opacity = ''; n.style.transition = ''; });
+          if (libv0) libv0.style.transition = '';
         }, dur + 30);
       });
     });
@@ -744,9 +770,9 @@ var ZoomTransition = (function () {
     void el.offsetWidth;
 
     var dur = opts.dur || DUR;
-    requestAnimationFrame(function () {
+    raf(function () {
       el.style.transition = 'clip-path ' + dur + 'ms ' + EASE;
-      requestAnimationFrame(function () {
+      raf(function () {
         el.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
 
         shell.style.transition = 'border-radius ' + dur + 'ms ' + EASE + ', opacity 280ms ease 150ms';
@@ -796,9 +822,9 @@ var ZoomTransition = (function () {
     void el.offsetWidth;
 
     var dur = opts.dur || DUR;
-    requestAnimationFrame(function () {
+    raf(function () {
       el.style.transition = 'clip-path ' + dur + 'ms ' + EASE;
-      requestAnimationFrame(function () {
+      raf(function () {
         var tr = el.getBoundingClientRect();
         el.style.clipPath = insetFromRect(s, tr, s.radius);
 

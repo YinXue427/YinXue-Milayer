@@ -248,3 +248,42 @@ if (_mlSw) _mlSw.addEventListener('change', function (e) {
   }
   toast(mediaLyricTitleOn ? '已开启：系统媒体信息显示当前歌词' : '已关闭：系统媒体信息显示歌曲名');
 });
+
+/* ---------- 界面缩放 ----------
+   用 .app 的 transform 缩放而不是 CSS zoom：
+   zoom 会让 100vh 跟着放大、把底部顶出屏幕，transform 只要把宽高补回去就一致。
+   整体尺寸写在 --ui-scale 上，转场等地方要换算时读它即可。 */
+function applyUiScale(v, save) {
+  v = Math.max(0.75, Math.min(1.3, (parseInt(v, 10) || 100) / 100));
+  var app = document.querySelector('.app');
+  var root = document.documentElement;
+  if (app) {
+    app.style.transformOrigin = '0 0';
+    app.style.transform = (v === 1 ? '' : 'scale(' + v + ')');
+    app.style.width = (v === 1 ? '' : (100 / v) + 'vw');
+    app.style.height = (v === 1 ? '' : (100 / v) + 'vh');
+  }
+  root.style.setProperty('--ui-scale', String(v));
+  if (save !== false) Store.set('ui_scale', Math.round(v * 100));
+  return Math.round(v * 100);
+}
+
+(function initUiScale() {
+  var saved = 100;
+  try { saved = Store.get('ui_scale', 100) || 100; } catch (e) { }
+  applyUiScale(saved, false);
+  function bindScale() {
+    var sl = document.getElementById('sliderScale');
+    var lb = document.getElementById('valScale');
+    var cur = applyUiScale(saved, false);
+    if (lb) lb.textContent = cur + '%';
+    if (!sl) return;
+    sl.value = cur;
+    sl.addEventListener('input', function () {
+      var got = applyUiScale(this.value);
+      if (lb) lb.textContent = got + '%';
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindScale);
+  else bindScale();
+})();
