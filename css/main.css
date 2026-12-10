@@ -2466,8 +2466,8 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
 /* ===== 卡片 → 二级页：三层共享元素（底板 / 封面 / 标题） =====
    底板是卡片那块面，放大成整屏；封面单独飞到页面封面位；
    标题按目标字号渲染再缩小起步，放大全程文字都是锐的。 */
-.zoom-stage{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1100;pointer-events:none;overflow:hidden}
+.zoom-stage{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1100;pointer-events:none;overflow:hidden;contain:layout paint}
 .zs-plate{position:absolute;overflow:hidden;background:#15161a;transform-origin:50% 50%;will-change:transform,border-radius,opacity;backface-visibility:hidden}
-.zs-plate-bg{position:absolute;left:-30%;top:-30%;right:-30%;bottom:-30%;background-position:center;background-size:cover;filter:blur(30px) brightness(.46) saturate(1.6)}
+.zs-plate-bg{position:absolute;left:-4%;top:-4%;right:-4%;bottom:-4%;background-position:center;background-size:cover}
 .zs-cover{position:absolute;background-color:#1b1c21;background-position:center;background-size:cover;transform-origin:50% 50%;will-change:transform,border-radius;backface-visibility:hidden}
 .zs-txt{position:absolute;white-space:nowrap;transform-origin:0 0;will-change:transform;text-shadow:0 2px 18px rgba(0,0,0,.35)}

@@ -40,11 +40,15 @@ function setView(name) {
 
       if (name === 'lib') {
         var fromEl = document.querySelector('#detailView.on, #artistView.on');
-        if (fromEl && z.closeZoom(fromEl, {
-          finalize: function () { setViewRaw('lib', { quiet: true, skipBg: true }); },
-          fade: [],
-          after: function () { applyViewBg('lib'); }
-        })) return;
+        if (fromEl) {
+          /* 背景在飞行开始就换掉（详情页还盖着，看不出切换），
+             等落定再换会在列表上"啪"地跳一下 */
+          applyViewBg('lib');
+          if (z.closeZoom(fromEl, {
+            finalize: function () { setViewRaw('lib', { quiet: true, skipBg: true }); },
+            fade: []
+          })) return;
+        }
       }
 
       if (name !== 'player' && z.close(name)) return;
