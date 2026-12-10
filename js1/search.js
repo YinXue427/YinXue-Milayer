@@ -167,58 +167,75 @@ searchTabs.forEach((tab, i) => {
   tab.addEventListener('click', () => switchSearchTab(i));
 });
 
+/* 每个 tab 一个请求，谁先回来先渲染谁 —— 当前选中的 tab 最先发，看起来快很多 */
+var SEARCH_TYPE_DEF = {
+  song: { api: 1, key: 'song' },
+  playlist: { api: 1000, key: 'playlist' },
+  album: { api: 10, key: 'album' },
+  artist: { api: 100, key: 'artist' },
+  mv: { api: 1004, key: 'mv' }
+};
+
+async function fetchSearchType(key, kw) {
+  const def = SEARCH_TYPE_DEF[key];
+  if (!def) return;
+  const res = await API.fetch(`${API_BASE}/cloudsearch?keywords=${encodeURIComponent(kw)}&type=${def.api}&limit=30`);
+  const data = await res.json();
+  const r = data.result || {};
+
+  if (key === 'song') {
+    const list = r.songs || r.song || [];
+    searchResults.song = list.map(s => {
+      const artists = (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知';
+      const albumName = (s.al && s.al.name) || (s.album && s.album.name) || '';
+      const pic = normalizePic((s.al && s.al.picUrl) || (s.album && s.album.picUrl) || '');
+      return {
+        id: ++uid, nid: s.id, name: s.name || '未知歌曲', artist: albumName ? `${artists} · ${albumName}` : artists,
+        url: null, cover: pic || null, hasExternalCover: !!pic, lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: 'netease'
+      };
+    });
+  } else if (key === 'playlist') {
+    searchResults.playlist = (r.playlists || []).map(p => ({
+      id: ++uid, nid: p.id, name: p.name, artist: `歌单 · ${(p.creator && p.creator.nickname) || '未知'}`,
+      cover: normalizePic(p.coverImgUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'playlist'
+    }));
+  } else if (key === 'album') {
+    searchResults.album = (r.albums || []).map(p => ({
+      id: ++uid, nid: p.id, name: p.name, artist: `专辑 · ${(p.artist && p.artist.name) || '未知'}`,
+      cover: normalizePic(p.picUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'album'
+    }));
+  } else if (key === 'artist') {
+    searchResults.artist = (r.artists || []).map(p => ({
+      id: ++uid, nid: p.id, name: p.name, artist: `歌手 · ${(p.alias || []).join(' / ') || '热门歌曲'}`,
+      cover: normalizePic(p.picUrl || p.img1v1Url), hasExternalCover: true, lyrics: [], dur: 0, source: 'artist'
+    }));
+  } else if (key === 'mv') {
+    searchResults.mv = (r.mvs || r.mv || []).map(p => ({
+      id: ++uid, nid: p.id, name: p.name, artist: `MV · ${p.artistName || '未知'}`,
+      cover: normalizePic(p.cover || p.imgurl16v9 || p.picUrl), hasExternalCover: true, lyrics: [], dur: (p.duration || 0) / 1000, source: 'mv'
+    }));
+  }
+}
+
 async function doSearch() {
   const kw = $('searchInput').value.trim();
   if (!kw) { hideSearchError(); searchResults = { song: [], playlist: [], album: [], artist: [], mv: [] }; renderSearchGrid(); return; }
   hideSearchError();
   const btn = $('searchBtn'); btn.disabled = true; const oldText = btn.textContent; btn.textContent = '搜索中...';
 
+  const order = [searchType].concat(Object.keys(SEARCH_TYPE_DEF).filter(k => k !== searchType));
+
   try {
-    const types = [1, 1000, 10, 100, 1004];
-    const requests = types.map(t => API.fetch(`${API_BASE}/cloudsearch?keywords=${encodeURIComponent(kw)}&type=${t}&limit=30`).then(r => r.json()));
-    const [songData, playlistData, albumData, artistData, mvData] = await Promise.all(requests);
+    /* 当前 tab 单独先发、先渲染 */
+    await fetchSearchType(order[0], kw);
+    renderSearchGrid();
 
-    const songsList = (songData.result && (songData.result.songs || songData.result.song)) || [];
-    searchResults.song = songsList.map(s => {
-      const artists = (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知';
-      const albumName = (s.al && s.al.name) || (s.album && s.album.name) || '';
-      let rawPic = (s.al && s.al.picUrl) || (s.album && s.album.picUrl) || '';
-      const pic = normalizePic(rawPic);
-      return {
-        id: ++uid, nid: s.id, name: s.name || '未知歌曲', artist: albumName ? `${artists} · ${albumName}` : artists,
-        url: null, cover: pic || null, hasExternalCover: !!pic, lyrics: [], dur: (s.dt || s.duration || 0) / 1000, base: '', source: 'netease'
-      };
-    });
-
-    const playlistsList = (playlistData.result && playlistData.result.playlists) || [];
-    searchResults.playlist = playlistsList.map(p => ({
-      id: ++uid, nid: p.id, name: p.name, artist: `歌单 · ${p.creator?.nickname || '未知'}`,
-      cover: normalizePic(p.coverImgUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'playlist'
-    }));
-
-    const albumsList = (albumData.result && albumData.result.albums) || [];
-    searchResults.album = albumsList.map(p => ({
-      id: ++uid, nid: p.id, name: p.name, artist: `专辑 · ${p.artist?.name || '未知'}`,
-      cover: normalizePic(p.picUrl), hasExternalCover: true, lyrics: [], dur: 0, source: 'album'
-    }));
-
-    const artistsList = (artistData.result && artistData.result.artists) || [];
-    searchResults.artist = artistsList.map(p => ({
-      id: ++uid, nid: p.id, name: p.name, artist: `歌手 · ${(p.alias || []).join(' / ') || '热门歌曲'}`,
-      cover: normalizePic(p.picUrl || p.img1v1Url), hasExternalCover: true, lyrics: [], dur: 0, source: 'artist'
-    }));
-
-    const mvsList = (mvData.result && (mvData.result.mvs || mvData.result.mv)) || [];
-    searchResults.mv = mvsList.map(p => ({
-      id: ++uid, nid: p.id, name: p.name, artist: `MV · ${p.artistName || '未知'}`,
-      cover: normalizePic(p.cover || p.imgurl16v9 || p.picUrl), hasExternalCover: true, lyrics: [], dur: (p.duration || 0) / 1000, source: 'mv'
-    }));
+    /* 其余并行，回一批刷一批 */
+    await Promise.all(order.slice(1).map(k => fetchSearchType(k, kw).then(() => renderSearchGrid()).catch(() => {})));
 
     renderSearchGrid();
-    
     const noPicSongs = searchResults.song.filter(s => !s.cover);
     if (noPicSongs.length > 0) fetchSongDetails(noPicSongs);
-
   } catch (e) {
     showSearchError('搜索失败：' + e.message);
   } finally {

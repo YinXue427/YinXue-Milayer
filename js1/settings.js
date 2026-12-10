@@ -319,3 +319,35 @@ function applyUiScale(v, save) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindScale);
   else bindScale();
 })();
+
+/* ---------- 歌曲展示模式 ---------- */
+function applyViewMode(v, save) {
+  viewMode = (v === 'list') ? 'list' : 'grid';
+  if (save !== false) Store.set('view_mode', viewMode);
+  var seg = document.getElementById('viewModeSeg');
+  if (seg) {
+    seg.querySelectorAll('.seg-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.vm === viewMode);
+    });
+  }
+  document.querySelectorAll('.grid-list').forEach(function (el) {
+    el.classList.toggle('mode-list', viewMode === 'list');
+  });
+  if (typeof refreshAllGrids === 'function') { try { refreshAllGrids(); } catch (e) { } }
+}
+
+(function initViewMode() {
+  var saved = 'grid';
+  try { saved = Store.get('view_mode', 'grid') || 'grid'; } catch (e) { }
+  viewMode = saved === 'list' ? 'list' : 'grid';
+  function bind() {
+    var seg = document.getElementById('viewModeSeg');
+    if (!seg) return;
+    seg.querySelectorAll('.seg-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.vm === viewMode);
+      b.addEventListener('click', function () { applyViewMode(b.dataset.vm); });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();

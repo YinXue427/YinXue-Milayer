@@ -4,7 +4,7 @@
 
 var $ = id => document.getElementById(id);
 var audio = $('audio');
-var APP_VERSION = '2.76-1210';
+var APP_VERSION = '2.77-1210';
 var DEFAULT_API_BASE = 'https://api.replow.org';
 var API_BASE = DEFAULT_API_BASE;
 var userCookie = '';
@@ -14,6 +14,7 @@ var songs = [], cur = -1, mode = 'loop', targetSongId = null, dragging = false, 
 var currentGlobalOffset = 0;
 var currentTabIndex = 0;
 var bgMode = 'cover';
+var viewMode = 'grid';   /* grid 封面板块 / list 传统板块 */
 var customBgUrl = '';
 var searchType = 'song';
 var currentSearchIndex = 0;

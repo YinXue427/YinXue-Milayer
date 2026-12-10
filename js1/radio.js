@@ -72,9 +72,14 @@ async function radioSeedLiked() {
   }
   if (!id) return [];
   const list = await API.getLikedSongs(id);
-  const one = radioPick(list);
-  if (!one) return [];
-  return [Object.assign(radioMapSong(one), { _from: '我喜欢的音乐' })];
+  if (!list || !list.length) return [];
+  const pool = list.slice();
+  const out = [];
+  for (let i = 0; i < 5 && pool.length; i++) {
+    const one = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    out.push(Object.assign(radioMapSong(one), { _from: '我喜欢的音乐' }));
+  }
+  return out;
 }
 
 async function radioSeedToplists() {
@@ -93,33 +98,123 @@ async function radioSeedToplists() {
   const results = await Promise.all(boards.slice(0, 4).map(async b => {
     try {
       const tracks = await API.getPlaylistTracks(b.nid, false);
-      const one = radioPick(tracks);
-      if (!one) return null;
-      return Object.assign(radioMapSong(one), { _from: b.name || '官方榜单' });
-    } catch (e) { return null; }
+      if (!tracks || !tracks.length) return [];
+      const pool = tracks.slice();
+      const out = [];
+      for (let i = 0; i < 2 && pool.length; i++) {
+        const one = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+        out.push(Object.assign(radioMapSong(one), { _from: b.name || '官方榜单' }));
+      }
+      return out;
+    } catch (e) { return []; }
   }));
-  return results.filter(Boolean);
+  return [].concat.apply([], results);
 }
 
 async function radioSeedDaily() {
   try {
     const list = await API.getDailyRecommend();
-    const one = radioPick(list);
-    return one ? [Object.assign(radioMapSong(one), { _from: '每日推荐' })] : [];
+    if (!list || !list.length) return [];
+    const pool = list.slice();
+    const out = [];
+    for (let i = 0; i < 5 && pool.length; i++) {
+      const one = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      out.push(Object.assign(radioMapSong(one), { _from: '每日推荐' }));
+    }
+    return out;
   } catch (e) { return []; }
 }
 
 async function radioSeedRadar() {
   try {
     const list = await API.getRadarSongs();
-    const one = radioPick(list);
-    return one ? [Object.assign(radioMapSong(one), { _from: '私人雷达' })] : [];
+    if (!list || !list.length) return [];
+    const pool = list.slice();
+    const out = [];
+    for (let i = 0; i < 5 && pool.length; i++) {
+      const one = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      out.push(Object.assign(radioMapSong(one), { _from: '私人雷达' }));
+    }
+    return out;
   } catch (e) { return []; }
+}
+
+/* ============================================================
+   候选池：一次请求攒够 20+ 首，本地缓存一天
+   「换一换」只重抽，不再打接口
+   ============================================================ */
+var RADIO_POOL_TTL = 24 * 60 * 60 * 1000;
+
+function radioReadPool() {
+  try {
+    const p = Store.get('radio_pool', null);
+    if (!p || !p.items || !p.items.length) return null;
+    if (!p.t || (Date.now() - p.t) > RADIO_POOL_TTL) return null;
+    return p.items;
+  } catch (e) { return null; }
+}
+
+function radioWritePool(items) {
+  try {
+    Store.set('radio_pool', { t: Date.now(), items: items.map(x => ({
+      nid: x.nid, name: x.name, artist: x.artist, cover: x.cover,
+      hasExternalCover: x.hasExternalCover, dur: x.dur, source: x.source, _from: x._from
+    })) });
+  } catch (e) { }
+}
+
+/* 从池子里凑 7 首：榜单各来源各 1 首，其余来源各 1 首，不够再用剩下的补 */
+function radioPickSeven(pool) {
+  const bySrc = {};
+  pool.forEach(s => {
+    if (!s || !s.nid) return;
+    const k = s._from || '其它';
+    (bySrc[k] = bySrc[k] || []).push(s);
+  });
+  const used = new Set();
+  const take = (key) => {
+    const arr = bySrc[key];
+    if (!arr || !arr.length) return null;
+    let tries = 0;
+    while (tries++ < arr.length) {
+      const one = arr[Math.floor(Math.random() * arr.length)];
+      if (!used.has(String(one.nid))) { used.add(String(one.nid)); return one; }
+    }
+    return null;
+  };
+
+  const out = [];
+  const keys = Object.keys(bySrc);
+  const boardKeys = keys.filter(k => /榜/.test(k));
+  const otherKeys = keys.filter(k => !/榜/.test(k));
+  /* 榜单最多要 4 个不同榜单 */
+  boardKeys.slice(0, 4).forEach(k => { const one = take(k); if (one) out.push(one); });
+  otherKeys.forEach(k => { const one = take(k); if (one) out.push(one); });
+
+  const rest = pool.filter(s => s && s.nid && !used.has(String(s.nid)));
+  while (out.length < 7 && rest.length) {
+    const i = Math.floor(Math.random() * rest.length);
+    const one = rest.splice(i, 1)[0];
+    if (used.has(String(one.nid))) continue;
+    used.add(String(one.nid));
+    out.push(one);
+  }
+  /* 池子里的 id 可能是上次会话发的，重新编号避免和当前列表撞 */
+  return out.slice(0, 7).map(s => Object.assign({}, s, { id: ++uid, lyrics: s.lyrics || [], url: s.url || null, base: s.base || '' }));
 }
 
 async function loadRadioSeeds(force) {
   if (!isLoggedIn) { radioSeeds = []; renderRadio(); return; }
   if (_radioLoading && !force) return;
+
+  /* 先看缓存：一天内的池子直接抽，换一换也走这里，零请求 */
+  const cached = radioReadPool();
+  if (cached && cached.length >= 7) {
+    radioSeeds = radioPickSeven(cached);
+    renderRadio();
+    return;
+  }
+
   if (radioSeeds.length && !force) { renderRadio(); return; }
   _radioLoading = true;
   const empty = $('radioSeedEmpty');
@@ -132,16 +227,17 @@ async function loadRadioSeeds(force) {
     radioSeedRadar().catch(() => [])
   ]);
 
-  radioSeeds = radioDedupe([].concat.apply([], parts), []).slice(0, 8);
+  const pool = radioDedupe([].concat.apply([], parts), []);
+  _radioLoading = false;
 
-  if (!radioSeeds.length && !_radioRetried) {
+  if (!pool.length && !_radioRetried) {
     _radioRetried = true;
-    _radioLoading = false;
     setTimeout(() => loadRadioSeeds(true), 1200);
     return;
   }
   _radioRetried = false;
-  _radioLoading = false;
+  if (pool.length) radioWritePool(pool);
+  radioSeeds = radioPickSeven(pool.length ? pool : []);
   renderRadio();
 }
 

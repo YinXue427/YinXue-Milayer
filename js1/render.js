@@ -3,6 +3,7 @@
    ============================================================ */
 
 function renderCards(container, list, isDetail) {
+  if (container) container.classList.toggle('mode-list', viewMode === 'list');
   container.innerHTML = '';
   list.forEach((item, i) => {
     const card = document.createElement('div');
