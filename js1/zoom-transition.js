@@ -314,66 +314,136 @@ var ZoomTransition = (function () {
     if (typeof after === 'function') { try { after(); } catch (e) { } }
   }
 
-  /* 卡片快照：整张卡片（封面 + 渐变 + 标题）提成一层，
-     等比放大到铺满视口再淡出；同时新页面淡入并轻微回缩。
-     这是"点开卡片"最直观的镜头——看到的是这张卡本身在变大，
-     而不是一扇窗口在旁边张开。
-     放大时会用更高分辨率的同一张封面（param=300y300 → 800y800），减少糊。 */
-  function cardSnapshot(cardEl) {
-    if (!cardEl) return null;
-    var r = cardEl.getBoundingClientRect();
-    if (r.width < 12 || r.height < 12) return null;
-    var coverImg = cardEl.querySelector('.card-cover img');
-    var title = cardEl.querySelector('.card-title');
-    var artist = cardEl.querySelector('.card-artist');
-    var rad = parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) || 18;
-
-    var snap = document.createElement('div');
-    snap.className = 'zoom-snap';
-    snap.style.left = r.left + 'px';
-    snap.style.top = r.top + 'px';
-    snap.style.width = r.width + 'px';
-    snap.style.height = r.height + 'px';
-    snap.style.borderRadius = rad + 'px';
-
-    var cover = document.createElement('div');
-    cover.className = 'zoom-snap-cover';
-    var grad = document.createElement('div');
-    grad.className = 'zoom-snap-grad';
-    var txt = document.createElement('div');
-    txt.className = 'zoom-snap-txt';
-    var t = document.createElement('div');
-    t.className = 'zoom-snap-title';
-    t.textContent = title ? title.textContent : '';
-    var a = document.createElement('div');
-    a.className = 'zoom-snap-artist';
-    a.textContent = artist ? artist.textContent : '';
-    txt.appendChild(t); txt.appendChild(a);
-    snap.appendChild(cover); snap.appendChild(grad); snap.appendChild(txt);
-
-    var url = coverImg ? (coverImg.currentSrc || coverImg.src) : '';
-    if (url) {
-      url = url.replace(/([?&])param=\d+y\d+/, '$1param=800y800');
-      cover.style.backgroundImage = 'url("' + url + '")';
-    }
-    document.body.appendChild(snap);
-
-    return { el: snap, rect: r, radius: rad, card: cardEl };
+  /* ---------- 卡片 → 二级页：三层共享元素 ----------
+     底板（卡片那块面）放大成整屏，封面单独飞到页面封面位，标题/歌手
+     飞到页面标题位；三层同一时长同一缓动，落点后真页面接管。
+     这才是 iOS / Apple Music 的镜头：不是一张图放大当背景，
+     而是每一块各自走到它在新页面里的位置。 */
+  function hiRes(url) {
+    return url ? url.replace(/([?&])param=\d+y\d+/, '$1param=800y800') : '';
   }
 
-  /* 放大到铺满视口所需的位移与缩放（等比，取长边） */
-  function zoomAway(rect, radius) {
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var s = Math.max(vw / rect.width, vh / rect.height);
+  function radiusOf(n) {
+    if (!n) return 0;
+    var v = getComputedStyle(n).borderTopLeftRadius || '0px';
+    if (v.indexOf('%') >= 0) return -1;   /* 圆形头像等，不参与几何飞行 */
+    return parseFloat(v) || 0;
+  }
+
+  function cardParts(cardEl, viewEl) {
+    if (!cardEl || !cardEl.isConnected || !viewEl) return null;
+    var cr = cardEl.getBoundingClientRect();
+    if (cr.width < 12 || cr.height < 12) return null;
+    var cardRad = radiusOf(cardEl);
+    if (cardRad < 0) cardRad = 16;
+
+    var img = cardEl.querySelector('.card-cover img');
+    var titleEl = cardEl.querySelector('.card-title');
+    var artistEl = cardEl.querySelector('.card-artist');
+
+    var tgtCover = viewEl.querySelector('#detailCover') || viewEl.querySelector('.detail-cover');
+    if (!tgtCover) return null;
+    var tr = tgtCover.getBoundingClientRect();
+    if (tr.width < 24 || tr.height < 24) return null;
+    var tRad = radiusOf(tgtCover);
+    if (tRad < 0) return null;
+
+    var nameEl = viewEl.querySelector('#detailName');
+    /* 卡片上的「歌单 · 1.2万播放」对应页面里的 desc，不是 sub（sub 是「536 首歌曲」） */
+    var subEl = viewEl.querySelector('#detailDesc') || viewEl.querySelector('#detailSub');
+
     return {
-      s: s,
-      dx: vw / 2 - (rect.left + rect.width / 2),
-      dy: vh / 2 - (rect.top + rect.height / 2),
-      radius: radius
+      card: cardEl,
+      cardRect: cr,
+      cardRad: cardRad,
+      coverRect: img ? img.getBoundingClientRect() : cr,
+      url: hiRes(img ? (img.currentSrc || img.src) : ''),
+      title: titleEl ? { rect: titleEl.getBoundingClientRect(), text: titleEl.textContent, cs: getComputedStyle(titleEl) } : null,
+      artist: artistEl ? { rect: artistEl.getBoundingClientRect(), text: artistEl.textContent, cs: getComputedStyle(artistEl) } : null,
+      tgt: {
+        cover: tr,
+        rad: tRad,
+        name: nameEl ? nameEl.getBoundingClientRect() : null,
+        nameCs: nameEl ? getComputedStyle(nameEl) : null,
+        sub: subEl ? subEl.getBoundingClientRect() : null,
+        subCs: subEl ? getComputedStyle(subEl) : null
+      }
     };
   }
 
-  /* 打开：整张卡片放大 + 新页面淡入。用于 卡片 → 歌单/专辑/歌手 */
+  /* 落点元素：页面自己的封面与标题。飞行期间必须隐身，
+     否则快照飞过去会和它们叠成双层重影；落位那一帧再瞬时显形。 */
+  function landingNodes(viewEl) {
+    var out = [];
+    var cov = viewEl.querySelector('#detailCover') || viewEl.querySelector('.detail-cover');
+    if (cov) out.push(cov.closest('.detail-cover-wrap') || cov);
+    ['#detailName', '#detailDesc', '#detailSub'].forEach(function (q) {
+      var n = viewEl.querySelector(q);
+      if (n) out.push(n);
+    });
+    return out;
+  }
+
+  /* 页面入场动画（.detail-header 的 translateY 之类）会让刚打开时的
+     几何量偏一段，读落点之前先压平，读完/落定再还原 */
+  function flattenEntry(viewEl) {
+    var list = viewEl.querySelectorAll('.detail-header, .artist-page');
+    var saved = [];
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      saved.push({ n: n, t: n.style.transition, o: n.style.opacity, tr: n.style.transform });
+      n.style.transition = 'none';
+      n.style.opacity = '1';
+      n.style.transform = 'none';
+    }
+    return saved;
+  }
+
+  function restoreEntry(saved) {
+    for (var i = 0; i < saved.length; i++) {
+      saved[i].n.style.transition = saved[i].t;
+      saved[i].n.style.opacity = saved[i].o;
+      saved[i].n.style.transform = saved[i].tr;
+    }
+  }
+
+  function box(n, r) {
+    n.style.left = r.left + 'px';
+    n.style.top = r.top + 'px';
+    n.style.width = r.width + 'px';
+    n.style.height = r.height + 'px';
+  }
+
+  /* 从 from 矩形铺到 to 矩形：等比取大边，中心对齐（transform-origin 是 50% 50%） */
+  function moveTo(from, to) {
+    var s = Math.max(to.width / from.width, to.height / from.height);
+    var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    return { css: 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')', s: s };
+  }
+
+  /* 文字层：按目标字号渲染，起点用字号比缩放，这样放大过程里字一直锐利 */
+  function textLayer(src, tgtRect, cs) {
+    if (!src || !tgtRect || !cs) return null;
+    var fs = parseFloat(cs.fontSize) || 28;
+    var sfs = parseFloat(src.cs.fontSize) || 13;
+    var k = Math.max(0.05, Math.min(3, sfs / fs));
+    var n = document.createElement('div');
+    n.className = 'zs-txt';
+    n.textContent = src.text;
+    n.style.fontSize = fs + 'px';
+    n.style.fontWeight = cs.fontWeight;
+    n.style.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+    n.style.lineHeight = cs.lineHeight;
+    n.style.color = cs.color;
+    n.style.left = src.rect.left + 'px';
+    n.style.top = src.rect.top + 'px';
+    n.style.transform = 'scale(' + k.toFixed(4) + ')';
+    n._k = k;
+    return n;
+  }
+
+  /* 打开：底板铺满 + 封面飞位 + 标题飞位，页面随之浮出 */
   function openZoom(el, opts) {
     opts = opts || {};
     if (!el) return false;
@@ -388,55 +458,118 @@ var ZoomTransition = (function () {
 
     el.style.transition = 'none';
     el.style.opacity = '0';
-    el.style.transform = 'scale(1.035)';
+    el.style.transform = 'none';
     el.style.clipPath = '';
     el.style.visibility = 'visible';
 
     var fade = pickFade(el, opts.fade);
     fade.forEach(function (n) { n.style.transition = 'none'; n.style.opacity = '0'; });
+    var land = landingNodes(el);
+    land.forEach(function (n) { n.style.transition = 'none'; n.style.opacity = '0'; });
 
     if (typeof opts.prepare === 'function') opts.prepare();
 
-    var pack = null;
-    try { pack = cardSnapshot(s.el); } catch (e) { }
-    /* 卡片已经滚出视口时不做放大，直接从透明淡入，避免从屏幕外飞进来 */
-    if (pack && (pack.rect.bottom < 0 || pack.rect.top > window.innerHeight
-      || pack.rect.right < 0 || pack.rect.left > window.innerWidth)) pack = null;
-    if (pack) pack.card.style.visibility = 'hidden';
-
-    void el.offsetWidth;
-
+    var entry = flattenEntry(el);
+    var p = cardParts(s.el, el);
     var dur = opts.dur || DUR;
+
+    /* 起点是行（设置/关于）或卡片已滚出视口：不飞几何，只是淡入 */
+    if (!p || p.cardRect.bottom < 0 || p.cardRect.top > window.innerHeight) {
+      void el.offsetWidth;
+      requestAnimationFrame(function () {
+        el.style.transition = 'opacity 280ms ease, transform 320ms ' + EASE;
+        el.style.opacity = '1';
+        fade.forEach(function (n) { n.style.transition = 'opacity 240ms ease 120ms'; n.style.opacity = '1'; });
+        land.forEach(function (n) { n.style.transition = 'opacity 240ms ease 120ms'; n.style.opacity = '1'; });
+        setTimeout(function () {
+          releasePanel(el, fade, opts.after);
+          land.forEach(function (n) { n.style.opacity = ''; n.style.transition = ''; });
+          restoreEntry(entry);
+        }, 420);
+      });
+      return true;
+    }
+
+    var vp = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+
+    var stage = document.createElement('div');
+    stage.className = 'zoom-stage';
+
+    var plate = document.createElement('div');
+    plate.className = 'zs-plate';
+    box(plate, p.cardRect);
+    plate.style.borderRadius = p.cardRad + 'px';
+    var pbg = document.createElement('div');
+    pbg.className = 'zs-plate-bg';
+    if (p.url) pbg.style.backgroundImage = 'url("' + p.url + '")';
+    plate.appendChild(pbg);
+
+    var cover = document.createElement('div');
+    cover.className = 'zs-cover';
+    box(cover, p.coverRect);
+    cover.style.borderRadius = Math.max(0, p.cardRad - 2) + 'px';
+    if (p.url) cover.style.backgroundImage = 'url("' + p.url + '")';
+
+    var title = textLayer(p.title, p.tgt.name, p.tgt.nameCs);
+    var artist = textLayer(p.artist, p.tgt.sub, p.tgt.subCs);
+
+    stage.appendChild(plate);
+    stage.appendChild(cover);
+    if (title) stage.appendChild(title);
+    if (artist) stage.appendChild(artist);
+    document.body.appendChild(stage);
+    p.card.style.visibility = 'hidden';
+
+    void stage.offsetWidth;
+
     requestAnimationFrame(function () {
-      el.style.transition = 'opacity 300ms ease 140ms, transform ' + Math.round(dur * 0.9) + 'ms ' + EASE;
+      var m = moveTo(p.cardRect, vp);
+      plate.style.transition = 'transform ' + dur + 'ms ' + EASE
+        + ', border-radius ' + dur + 'ms ' + EASE
+        + ', opacity ' + Math.round(dur * 0.34) + 'ms ease ' + Math.round(dur * 0.4) + 'ms';
+      plate.style.transform = m.css;
+      plate.style.borderRadius = '0px';
+      plate.style.opacity = '0';
+
+      var cm = moveTo(p.coverRect, p.tgt.cover);
+      cover.style.transition = 'transform ' + dur + 'ms ' + EASE + ', border-radius ' + dur + 'ms ' + EASE;
+      cover.style.transform = cm.css;
+      cover.style.borderRadius = (p.tgt.rad / cm.s).toFixed(2) + 'px';
+
+      if (title) {
+        title.style.transition = 'transform ' + dur + 'ms ' + EASE;
+        title.style.transform = 'translate(' + (p.tgt.name.left - p.title.rect.left).toFixed(2) + 'px,'
+          + (p.tgt.name.top - p.title.rect.top).toFixed(2) + 'px) scale(1)';
+      }
+      if (artist) {
+        artist.style.transition = 'transform ' + dur + 'ms ' + EASE;
+        artist.style.transform = 'translate(' + (p.tgt.sub.left - p.artist.rect.left).toFixed(2) + 'px,'
+          + (p.tgt.sub.top - p.artist.rect.top).toFixed(2) + 'px) scale(1)';
+      }
+
+      /* 页面背景稍晚一点浮出，底板正好在这时开始化开，交接处不跳色 */
+      el.style.transition = 'opacity 240ms ease 110ms';
       el.style.opacity = '1';
-      el.style.transform = 'none';
 
       fade.forEach(function (n) {
-        n.style.transition = 'opacity 240ms ease ' + (opts.fadeDelay || 190) + 'ms';
+        n.style.transition = 'opacity 260ms ease ' + Math.round(dur * 0.55) + 'ms';
         n.style.opacity = '1';
       });
 
-      if (pack) {
-        var z = zoomAway(pack.rect, pack.radius);
-        pack.el.style.transition = 'transform ' + dur + 'ms ' + EASE
-          + ', border-radius ' + dur + 'ms ' + EASE
-          + ', opacity ' + Math.round(dur * 0.5) + 'ms ease ' + Math.round(dur * 0.42) + 'ms';
-        pack.el.style.transform = 'translate(' + z.dx + 'px,' + z.dy + 'px) scale(' + z.s + ')';
-        pack.el.style.borderRadius = '0px';
-        pack.el.style.opacity = '0';
-        setTimeout(function () { pack.el.remove(); }, dur + 120);
-      }
-
       setTimeout(function () {
-        if (pack) { pack.el.remove(); pack.card.style.visibility = ''; }
+        /* 快照让位给真页面：同一帧完成，看不出交接 */
+        land.forEach(function (n) { n.style.transition = 'none'; n.style.opacity = '1'; });
+        stage.remove();
+        p.card.style.visibility = '';
         releasePanel(el, fade, opts.after);
-      }, dur + 60);
+        land.forEach(function (n) { n.style.opacity = ''; n.style.transition = ''; });
+        restoreEntry(entry);
+      }, dur + 40);
     });
     return true;
   }
 
-  /* 关闭：页面退回（伴一点放大）+ 卡片快照从全屏缩回原位 */
+  /* 关闭：下层页面先摆出来，封面与文字再飞回卡片原位 */
   function closeZoom(el, opts) {
     opts = opts || {};
     if (!el) return false;
@@ -444,52 +577,94 @@ var ZoomTransition = (function () {
     if (!el.classList.contains('on')) return false;
     var s = snapSource(true);
     if (!s) return false;
+    var p = cardParts(s.el, el);
+    if (!p) return false;
+    if (p.cardRect.bottom < -40 || p.cardRect.top > window.innerHeight + 40) return false;
 
     busy = true;
     document.body.classList.add('zoom-playing');
 
     var fade = pickFade(el, opts.fade);
-    var pack = null;
-    try { pack = cardSnapshot(s.el); } catch (e) { }
-    if (pack && (pack.rect.bottom < 0 || pack.rect.top > window.innerHeight)) pack = null;
+    var land = landingNodes(el);
+    land.forEach(function (n) { n.style.transition = 'none'; n.style.opacity = '0'; });
+    var dur = opts.dur || DUR;
 
     el.style.transition = 'none';
-    el.style.opacity = '1';
     el.style.transform = 'none';
+    el.style.opacity = '1';
 
-    if (pack) {
-      var z = zoomAway(pack.rect, pack.radius);
-      pack.el.style.transition = 'none';
-      pack.el.style.transform = 'translate(' + z.dx + 'px,' + z.dy + 'px) scale(' + z.s + ')';
-      pack.el.style.borderRadius = '0px';
-      pack.el.style.opacity = '0';
-      pack.card.style.visibility = 'hidden';
+    /* 列表要提前露出来：不然封面会飞回一片空白，落位之后卡片才出现 */
+    if (typeof opts.finalize === 'function') {
+      try { opts.finalize(); } catch (e) { }
+      opts.finalize = null;
     }
 
-    void el.offsetWidth;
     requestAnimationFrame(function () {
-      el.style.transition = 'opacity 210ms ease 60ms, transform 400ms ' + EASE;
-      el.style.opacity = '0';
-      el.style.transform = 'scale(1.025)';
-      fade.forEach(function (n) { n.style.transition = 'opacity 170ms ease'; n.style.opacity = '0'; });
+      var stage = document.createElement('div');
+      stage.className = 'zoom-stage';
 
-      if (pack) {
-        pack.el.style.transition = 'transform 420ms ' + EASE
-          + ', border-radius 420ms ' + EASE
-          + ', opacity 200ms ease 190ms';
-        pack.el.style.transform = 'none';
-        pack.el.style.borderRadius = pack.radius + 'px';
-        pack.el.style.opacity = '1';
+      var cover = document.createElement('div');
+      cover.className = 'zs-cover';
+      box(cover, p.tgt.cover);
+      cover.style.borderRadius = p.tgt.rad + 'px';
+      if (p.url) cover.style.backgroundImage = 'url("' + p.url + '")';
+      stage.appendChild(cover);
+
+      var title = textLayer(p.title, p.tgt.name, p.tgt.nameCs);
+      if (title) {
+        title.style.left = p.tgt.name.left + 'px';
+        title.style.top = p.tgt.name.top + 'px';
+        title.style.transform = 'none';
+        stage.appendChild(title);
       }
+      var artist = textLayer(p.artist, p.tgt.sub, p.tgt.subCs);
+      if (artist) {
+        artist.style.left = p.tgt.sub.left + 'px';
+        artist.style.top = p.tgt.sub.top + 'px';
+        artist.style.transform = 'none';
+        stage.appendChild(artist);
+      }
+      document.body.appendChild(stage);
 
-      setTimeout(function () {
-        el.style.transition = 'none';
+      void stage.offsetWidth;
+
+      requestAnimationFrame(function () {
+        var cm = moveTo(p.tgt.cover, p.coverRect);
+        cover.style.transition = 'transform ' + dur + 'ms ' + EASE + ', border-radius ' + dur + 'ms ' + EASE;
+        cover.style.transform = cm.css;
+        cover.style.borderRadius = (Math.max(0, p.cardRad - 2) / cm.s).toFixed(2) + 'px';
+
+        /* 文字往回飞时很快就压到亮封面上（卡片里本来有渐变托底），
+           所以让它提前退场，最后一段只留封面归位，落到真卡片上正好接住 */
+        if (title) {
+          title.style.transition = 'transform ' + dur + 'ms ' + EASE
+            + ', opacity ' + Math.round(dur * 0.34) + 'ms ease ' + Math.round(dur * 0.46) + 'ms';
+          title.style.transform = 'translate(' + (p.title.rect.left - p.tgt.name.left).toFixed(2) + 'px,'
+            + (p.title.rect.top - p.tgt.name.top).toFixed(2) + 'px) scale(' + title._k.toFixed(4) + ')';
+          title.style.opacity = '0';
+        }
+        if (artist) {
+          artist.style.transition = 'transform ' + dur + 'ms ' + EASE
+            + ', opacity ' + Math.round(dur * 0.32) + 'ms ease ' + Math.round(dur * 0.44) + 'ms';
+          artist.style.transform = 'translate(' + (p.artist.rect.left - p.tgt.sub.left).toFixed(2) + 'px,'
+            + (p.artist.rect.top - p.tgt.sub.top).toFixed(2) + 'px) scale(' + artist._k.toFixed(4) + ')';
+          artist.style.opacity = '0';
+        }
+
+        el.style.transition = 'opacity 120ms ease';
         el.style.opacity = '0';
-        el.style.transform = '';
-        if (pack) { pack.el.remove(); pack.card.style.visibility = ''; }
-        if (typeof opts.finalize === 'function') opts.finalize();
-        releasePanel(el, fade, opts.after);
-      }, 430);
+        fade.forEach(function (n) { n.style.transition = 'opacity 120ms ease'; n.style.opacity = '0'; });
+
+        setTimeout(function () {
+          stage.remove();
+          el.style.transition = 'none';
+          el.style.opacity = '0';
+          el.style.transform = '';
+          releasePanel(el, fade, opts.after);
+          land.forEach(function (n) { n.style.opacity = ''; n.style.transition = ''; });
+          el.classList.remove('on');
+        }, dur + 30);
+      });
     });
     return true;
   }

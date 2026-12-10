@@ -7,9 +7,8 @@ var currentDetailItem = null;
 async function loadDetailView(item) {
   currentDetailCover = item.cover;
   currentDetailItem = item;
-  setView('detail');
-  if (typeof syncDetailFavBtn === 'function') syncDetailFavBtn();
-  
+  /* 先把页面的文字与封面写好再转场：转场要读标题/副标题的最终位置，
+     晚一步写就会读到上一条内容的高度，落点会跳一下 */
   $('detailSub').textContent = '加载中...';
   $('detailName').textContent = item.name;
   $('detailNavTitle').textContent = item.name;
@@ -18,6 +17,12 @@ async function loadDetailView(item) {
   else $('detailCover').removeAttribute('src');
   $('detailGridList').innerHTML = '';
   detailSongs = [];
+  /* 新页面从顶部开始：残留的 scrollTop 会让标题/封面在转场里的落点和
+     最终位置差一段，落定瞬间会看到内容往上跳 */
+  var ds = document.querySelector('#detailView .detail-scroll');
+  if (ds) ds.scrollTop = 0;
+  setView('detail');
+  if (typeof syncDetailFavBtn === 'function') syncDetailFavBtn();
 
   if (bgMode === 'cover' || bgMode === 'fluid') updateGlobalBg(item.cover);
   
@@ -66,6 +71,8 @@ async function loadDetailView(item) {
 var currentArtistId = null, currentArtistName = '', currentArtistCover = '', currentArtistSubs = '';
 
 async function loadArtistData(id) {
+  var as = document.querySelector('#artistView .artist-scroll');
+  if (as) as.scrollTop = 0;
   setView('artist');
   currentArtistId = id; currentArtistName = ''; currentArtistCover = ''; currentArtistSubs = '';
   if (typeof syncArtistFavBtn === 'function') syncArtistFavBtn();

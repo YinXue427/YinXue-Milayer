@@ -2463,25 +2463,11 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
    起点与列表里那张卡逐像素重合，等比放大到铺满视口后淡出；
    同时新页面淡入并轻微回缩，观感就是"这张卡变成了一整页"。
    ============================================================ */
-.zoom-snap {
-  position: fixed; z-index: 230; overflow: hidden;
-  background: #1a1a20; pointer-events: none;
-  transform-origin: 50% 50%;
-  will-change: transform, opacity, border-radius;
-  /* 不做投影：整层要放大到铺满屏幕，阴影会跟着放大成一圈脏边 */
-}
-.zoom-snap-cover { position: absolute; inset: 0; background: center/cover no-repeat; }
-.zoom-snap-grad {
-  position: absolute; inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,.86) 0%, rgba(0,0,0,.34) 34%, rgba(0,0,0,.06) 62%, rgba(0,0,0,0) 78%);
-}
-.zoom-snap-txt { position: absolute; left: 14px; right: 14px; bottom: 13px; }
-.zoom-snap-title {
-  font-size: 15px; font-weight: 600; color: #fff; line-height: 1.25;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  text-shadow: 0 1px 12px rgba(0,0,0,.45);
-}
-.zoom-snap-artist {
-  font-size: 12.5px; color: rgba(255,255,255,.68); margin-top: 3px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+/* ===== 卡片 → 二级页：三层共享元素（底板 / 封面 / 标题） =====
+   底板是卡片那块面，放大成整屏；封面单独飞到页面封面位；
+   标题按目标字号渲染再缩小起步，放大全程文字都是锐的。 */
+.zoom-stage{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1100;pointer-events:none;overflow:hidden}
+.zs-plate{position:absolute;overflow:hidden;background:#15161a;transform-origin:50% 50%;will-change:transform,border-radius,opacity;backface-visibility:hidden}
+.zs-plate-bg{position:absolute;left:-30%;top:-30%;right:-30%;bottom:-30%;background-position:center;background-size:cover;filter:blur(30px) brightness(.46) saturate(1.6)}
+.zs-cover{position:absolute;background-color:#1b1c21;background-position:center;background-size:cover;transform-origin:50% 50%;will-change:transform,border-radius;backface-visibility:hidden}
+.zs-txt{position:absolute;white-space:nowrap;transform-origin:0 0;will-change:transform;text-shadow:0 2px 18px rgba(0,0,0,.35)}
