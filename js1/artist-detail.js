@@ -56,6 +56,13 @@ async function loadDetailView(item) {
       };
     });
     
+    /* 转场还在飞的时候先别塞几百张卡片：一次性布局会把动画挤掉帧 */
+    if (document.body.classList.contains('zoom-playing')) {
+      await new Promise(function (r) {
+        window.addEventListener('zoom-done', r, { once: true });
+        setTimeout(r, 900);
+      });
+    }
     $('detailSub').textContent = `${detailSongs.length} 首歌曲`;
     renderCards($('detailGridList'), detailSongs, true);
     

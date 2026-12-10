@@ -761,8 +761,8 @@
     background: var(--panel2); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 10px 30px rgba(0,0,0,0.5);
     transition: transform 0.35s cubic-bezier(.22,1,.36,1), box-shadow 0.35s; overflow: hidden;
   }
-  .card:hover{ transform: translateY(-8px) scale(1.02); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3), 0 20px 50px rgba(0,0,0,0.7); }
-  .card:active{ transform: scale(0.96) translateY(0); }
+  .card:hover{ box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3), 0 20px 50px rgba(0,0,0,0.7); }
+  .card:active{ }
   .card.on{ box-shadow: inset 0 0 0 3px var(--accent), 0 10px 30px rgba(0,0,0,0.5); }
   .card-cover{ position: absolute; inset: 0; z-index: 1; border-radius: 20px; background: center/cover no-repeat; overflow: hidden; }
   .card-gradient {
@@ -2373,6 +2373,17 @@ body.switching #mini { will-change: transform, opacity; }
    否则会和手写的动画打架，出现"两段动画叠加"的拖影。
    ============================================================ */
 body.zoom-playing #mini { transition: none !important; }
+/* 转场每一帧下面的内容都在变，迷你条的毛玻璃要跟着重算模糊；
+   它有自己的底色，飞行这 400ms 先关掉，肉眼几乎看不出差别，帧率差别很大 */
+body.zoom-playing #mini { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* 侧栏/顶栏背后的内容在飞行中是逐帧变化的，毛玻璃每帧都要重新采样；
+   这两块面积最大。飞行那 400ms 换成同色调的实底，观感几乎一致、帧率差别很大 */
+body.zoom-playing .sidebar,
+body.zoom-playing #libView > .navbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgba(17,18,22,.86) !important;
+}
 body.zoom-playing #playerView .cover-card { box-shadow: none !important; }
 body.zoom-playing #playerView .cover-card::after { opacity: .35; }
 
@@ -2469,5 +2480,7 @@ body.zoom-playing #playerView .cover-card::after { opacity: .35; }
 .zoom-stage{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1100;pointer-events:none;overflow:hidden;contain:layout paint}
 .zs-plate{position:absolute;overflow:hidden;background:#15161a;transform-origin:50% 50%;will-change:transform,border-radius,opacity;backface-visibility:hidden}
 .zs-plate-bg{position:absolute;left:-4%;top:-4%;right:-4%;bottom:-4%;background-position:center;background-size:cover}
-.zs-cover{position:absolute;background-color:#1b1c21;background-position:center;background-size:cover;transform-origin:50% 50%;will-change:transform,border-radius;backface-visibility:hidden}
-.zs-txt{position:absolute;white-space:nowrap;transform-origin:0 0;will-change:transform;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.zs-cover{position:absolute;background-color:#1b1c21;background-position:center;background-size:cover;transform-origin:50% 50%;will-change:transform,border-radius;backface-visibility:hidden;overflow:hidden}
+.zs-cover::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.4) 40%,transparent 75%);opacity:0;transition:opacity 220ms linear}
+.zs-cover.grad-on::after{opacity:1}
+.zs-txt{position:absolute;white-space:nowrap;transform-origin:0 0;will-change:transform;text-shadow:0 1px 6px rgba(0,0,0,.45)}

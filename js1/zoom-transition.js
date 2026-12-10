@@ -16,6 +16,8 @@
 var ZoomTransition = (function () {
   var DUR = 460;                                  /* 与 --spring-smooth 的落定时间同量级 */
   var EASE = 'cubic-bezier(.22,1,.36,1)';
+  /* 退场曲线：两端平滑，缩回时不会在尾段拖沓（进场减速、退场收住） */
+  var EASE_OUT = 'cubic-bezier(.4,0,.2,1)';
   var busy = false;
 
   function clipSupported() {
@@ -311,6 +313,7 @@ var ZoomTransition = (function () {
     });
     busy = false;
     document.body.classList.remove('zoom-playing');
+    try { window.dispatchEvent(new Event('zoom-done')); } catch (e) { }
     if (typeof after === 'function') { try { after(); } catch (e) { } }
   }
 
@@ -361,7 +364,11 @@ var ZoomTransition = (function () {
     if (!tgtCover) return null;
     var tr = tgtCover.getBoundingClientRect();
     if (tr.width < 24 || tr.height < 24) return null;
-    var tRad = radiusOf(tgtCover);
+    /* 圆角在 .detail-cover-wrap 上（img 自己是被父级裁的），读 img 会得到 0 */
+    var tkgWrap = tgtCover.closest('.detail-cover-wrap') || tgtCover;
+    var twr = tkgWrap.getBoundingClientRect();
+    if (twr.width >= 24) tr = twr;
+    var tRad = radiusOf(tkgWrap);
     if (tRad < 0) return null;
 
     var nameEl = viewEl.querySelector('#detailName');
@@ -474,7 +481,9 @@ var ZoomTransition = (function () {
 
     el.style.transition = 'none';
     el.style.opacity = '0';
-    el.style.transform = 'none';
+    /* 有 transform 才是合成层：否则整页 opacity 从 0 到 1 会逐帧重绘全部卡片 */
+    el.style.transform = 'translateZ(0)';
+    el.style.willChange = 'opacity';
     el.style.clipPath = '';
     el.style.visibility = 'visible';
 
@@ -523,9 +532,9 @@ var ZoomTransition = (function () {
     plate.appendChild(pbg);
 
     var cover = document.createElement('div');
-    cover.className = 'zs-cover';
+    cover.className = 'zs-cover grad-on';
     box(cover, p.coverRect);
-    cover.style.borderRadius = Math.max(0, p.cardRad - 2) + 'px';
+    cover.style.borderRadius = p.cardRad + 'px';
     if (p.url) cover.style.backgroundImage = 'url("' + p.url + '")';
 
     var title = textLayer(p.title, p.tgt.name, p.tgt.nameCs);
@@ -544,8 +553,8 @@ var ZoomTransition = (function () {
       var m = moveTo(p.cardRect, vp);
       /* 底板只做位移缩放与淡出：1920px 宽的图层每帧改 border-radius
          会强制重新蒙版，是这类转场最容易掉帧的地方 */
-      plate.style.transition = 'transform ' + dur + 'ms ' + EASE
-        + ', opacity ' + Math.round(dur * 0.34) + 'ms ease ' + Math.round(dur * 0.4) + 'ms';
+      plate.style.transition = 'transform ' + Math.round(dur * 1.06) + 'ms ' + EASE
+        + ', opacity ' + Math.round(dur * 0.3) + 'ms ease ' + Math.round(dur * 0.38) + 'ms';
       plate.style.transform = m.css;
       plate.style.opacity = '0';
 
@@ -553,6 +562,7 @@ var ZoomTransition = (function () {
       cover.style.transition = 'transform ' + dur + 'ms ' + EASE + ', border-radius ' + dur + 'ms ' + EASE;
       cover.style.transform = cm.css;
       cover.style.borderRadius = (p.tgt.rad / cm.s).toFixed(2) + 'px';
+      cover.classList.remove('grad-on');
 
       if (title) {
         title.style.transition = 'transform ' + dur + 'ms ' + EASE;
@@ -566,7 +576,7 @@ var ZoomTransition = (function () {
       }
 
       /* 页面背景稍晚一点浮出，底板正好在这时开始化开，交接处不跳色 */
-      el.style.transition = 'opacity 240ms ease 110ms';
+      el.style.transition = 'opacity 260ms ease 90ms';
       el.style.opacity = '1';
 
       fade.forEach(function (n) {
@@ -604,12 +614,15 @@ var ZoomTransition = (function () {
 
     var fade = pickFade(el, opts.fade);
     var land = [];
-    var dur = opts.dur || DUR;
+    /* 退场比进场短：进场 460ms，回缩 340ms；曲线换成两端平滑的，
+       否则从铺满缩回小方块时最后 100ms 会拖得很明显 */
+    var dur = opts.dur || Math.round(DUR * 0.74);
+    var ease = opts.ease || EASE_OUT;
 
     el.style.transition = 'none';
-    el.style.transform = 'none';
+    el.style.transform = 'translateZ(0)';
+    el.style.willChange = 'opacity';
     el.style.opacity = '1';
-
 
     /* 列表先摆到详情页下面（详情页还在，淡出时自然露出来），
        这样封面飞下去时下面已经有真卡片等着，也不会"啪"地整屏换页 */
@@ -649,21 +662,22 @@ var ZoomTransition = (function () {
 
       requestAnimationFrame(function () {
         var cm = moveTo(p.tgt.cover, p.coverRect);
-        cover.style.transition = 'transform ' + dur + 'ms ' + EASE + ', border-radius ' + dur + 'ms ' + EASE;
+        cover.style.transition = 'transform ' + dur + 'ms ' + ease + ', border-radius ' + dur + 'ms ' + ease;
         cover.style.transform = cm.css;
-        cover.style.borderRadius = (Math.max(0, p.cardRad - 2) / cm.s).toFixed(2) + 'px';
+        cover.style.borderRadius = (p.cardRad / cm.s).toFixed(2) + 'px';
+        cover.classList.add('grad-on');
 
         /* 文字往回飞时很快就压到亮封面上（卡片里本来有渐变托底），
            所以让它提前退场，最后一段只留封面归位，落到真卡片上正好接住 */
         if (title) {
-          title.style.transition = 'transform ' + dur + 'ms ' + EASE
+          title.style.transition = 'transform ' + dur + 'ms ' + ease
             + ', opacity ' + Math.round(dur * 0.34) + 'ms ease ' + Math.round(dur * 0.46) + 'ms';
           title.style.transform = 'translate(' + (p.title.rect.left - p.tgt.name.left).toFixed(2) + 'px,'
             + (p.title.rect.top - p.tgt.name.top).toFixed(2) + 'px) scale(' + title._k.toFixed(4) + ')';
           title.style.opacity = '0';
         }
         if (artist) {
-          artist.style.transition = 'transform ' + dur + 'ms ' + EASE
+          artist.style.transition = 'transform ' + dur + 'ms ' + ease
             + ', opacity ' + Math.round(dur * 0.32) + 'ms ease ' + Math.round(dur * 0.44) + 'ms';
           artist.style.transform = 'translate(' + (p.artist.rect.left - p.tgt.sub.left).toFixed(2) + 'px,'
             + (p.artist.rect.top - p.tgt.sub.top).toFixed(2) + 'px) scale(' + artist._k.toFixed(4) + ')';
@@ -682,6 +696,7 @@ var ZoomTransition = (function () {
           el.style.transition = 'none';
           el.style.opacity = '0';
           el.style.transform = '';
+          el.style.willChange = '';
           releasePanel(el, fade, opts.after);
           land.forEach(function (n) { n.style.opacity = ''; n.style.transition = ''; });
         }, dur + 30);
