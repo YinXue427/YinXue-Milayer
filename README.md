@@ -13,6 +13,8 @@
 
 纯静态前端（没有构建步骤，`index.html` 直接打开就是全部）+ 可选的 Rust axum 内置后端 + Tauri 2 桌面壳。
 
+桌面 / 平板客户端（Windows · Linux · Android）：**[YinXue-Milayer-Desktop](https://github.com/YinXue427/YinXue-Milayer-Desktop)**
+
 </div>
 
 ![主页](screenshots/home.jpg)
@@ -145,14 +147,16 @@ AMLL-歌词说明.md      歌词引擎的实现记录与参数说明
 
 ## 跑起来
 
-`js1/cookie.js` 不在仓库里（含真实登录凭据，等同账号密码）。需要自己建：
+仓库里**没有** `js1/cookie.js`，它也不是配置文件。它属于**扩展类型**——给第三方插件预留的一个加载入口：`js1/devcookie.js` 在「关于」页连点头像 5 次后弹出输入框，填任意脚本路径，页面就用 `loadScript` 把它挂进来，再读取它写下的 `window.NC_COOKIE`。所以「快捷登录」只是这个钩子的第一个用例，以后换主题、接别的音源、挂脚本都可以走同一条路，主代码一行不用改。
 
 ```js
-// js1/cookie.js
+// js1/cookie.js —— 示例插件，照这个约定写就行，非必需
 window.NC_COOKIE = "MUSIC_U=你的值; __csrf=你的值";
 ```
 
-不建也能跑，只是拿不到需要登录的音质、每日推荐和私人雷达。
+被加载的脚本只要暴露 `window.NC_COOKIE`（字符串，或 `{ MUSIC_U, __csrf }` 对象）；`normalizeCookie()` 只保留 `MUSIC_U` / `MUSIC_A` / `__csrf` / `MUSIC_R_U` / `MUSIC_SNS` 五个键，其余会被丢掉。
+
+不加载任何插件也能跑，只是拿不到需要登录的音质、每日推荐和私人雷达。
 
 ```bash
 python3 -m http.server 8960
@@ -163,13 +167,14 @@ python3 -m http.server 8960
 
 ## 桌面版
 
-`milayer-desktop/` 是 Tauri 2 工程，Windows 免安装包直接跑：
+[**YinXue-Milayer-Desktop**](https://github.com/YinXue427/YinXue-Milayer-Desktop) 是独立的 Tauri 2 工程，同一套前端 + 内置 Rust 后端，Windows / Linux / Android 三端：
 
 ```
 milayer-desktop/
 ├── ui/            前端副本（与根目录同步）
 ├── backend/       Rust axum 内置后端，固定 http://127.0.0.1:17890
-└── src-tauri/     Tauri 2 外壳
+├── src-tauri/     Tauri 2 外壳（含 gen/android 平板工程）
+└── ci/build.yml   三平台构建流水线
 ```
 
 内置后端已实现 `/song/*`、`/album`、`/artist`、`/playlist`、`/search`、`/simi/*` 等路由，不需要外网 API 也能用；`/simi/song` 支持 `limit` / `offset` 翻页（网页版用的公有后端只回 5 首）。
@@ -178,11 +183,11 @@ milayer-desktop/
 
 | 用途 | 地址 |
 | --- | --- |
-| 网易云 API | `https://api.replow.org`（兼容 `wyy.4z.ink` 的 `X-API-Token` / `X-Registered-Origin`） |
-| TTML 主源 | `https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/{id}.ttml` |
-| TTML 备用 | `https://amll-ttml-db.stevexmh.net/ncm/{id}` |
+| 网易云 API | [`https://api.replow.org`](https://api.replow.org)（兼容 [`wyy.4z.ink`](https://wyy.4z.ink) 的 `X-API-Token` / `X-Registered-Origin`） |
+| TTML 主源 | [`https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/{id}.ttml`](https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/{id}.ttml) |
+| TTML 备用 | [`https://amll-ttml-db.stevexmh.net/ncm/{id}`](https://amll-ttml-db.stevexmh.net/ncm/{id}) |
 | 相似歌曲 | `/simi/song?id=`、`/simi/playlist?id=`、`/simi/artist?id=`（后两个需登录） |
-| 主页文案 | 一言音乐分类 `https://v1.hitokoto.cn/?c=j` |
+| 主页文案 | 一言音乐分类 [`https://v1.hitokoto.cn/?c=j`](https://v1.hitokoto.cn/?c=j) |
 
 ## 说明
 
