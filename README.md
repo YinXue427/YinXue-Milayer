@@ -14,6 +14,7 @@
 纯静态前端（没有构建步骤，`index.html` 直接打开就是全部）+ 可选的 Rust axum 内置后端 + Tauri 2 桌面壳。
 
 桌面 / 平板客户端（Windows · Linux · Android）：**[YinXue-Milayer-Desktop](https://github.com/YinXue427/YinXue-Milayer-Desktop)**
+官网 / 下载页：**[milayer.kesug.com](https://milayer.kesug.com/)**
 
 </div>
 
